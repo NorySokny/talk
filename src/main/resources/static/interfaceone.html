@@ -1,0 +1,316 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Private Chat</title>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/sockjs-client/1.6.1/sockjs.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/stomp.js/2.3.3/stomp.min.js"></script>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            max-width: 800px;
+            margin: 0 auto;
+            padding: 20px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+        }
+        
+        .chat-container {
+            background: white;
+            border-radius: 10px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.2);
+            overflow: hidden;
+        }
+        
+        .chat-header {
+            background: #4a5568;
+            color: white;
+            padding: 20px;
+            text-align: center;
+        }
+        
+        .connection-status {
+            padding: 10px;
+            text-align: center;
+            font-weight: bold;
+        }
+        
+        .connected {
+            background: #48bb78;
+            color: white;
+        }
+        
+        .disconnected {
+            background: #f56565;
+            color: white;
+        }
+        
+        .user-selection {
+            padding: 20px;
+            background: #f7fafc;
+            border-bottom: 1px solid #e2e8f0;
+        }
+        
+        .chat-messages {
+            height: 400px;
+            overflow-y: auto;
+            padding: 20px;
+            background: #f9f9f9;
+        }
+        
+        .message {
+            margin-bottom: 15px;
+            padding: 10px;
+            border-radius: 10px;
+            max-width: 70%;
+            word-wrap: break-word;
+        }
+        
+        .message.sent {
+            background: #4299e1;
+            color: white;
+            margin-left: auto;
+            text-align: right;
+        }
+        
+        .message.received {
+            background: #e2e8f0;
+            color: #2d3748;
+        }
+        
+        .message-time {
+            font-size: 0.8em;
+            opacity: 0.7;
+            margin-top: 5px;
+        }
+        
+        .message-input {
+            display: flex;
+            padding: 20px;
+            background: white;
+        }
+        
+        .message-input input {
+            flex: 1;
+            padding: 10px;
+            border: 1px solid #e2e8f0;
+            border-radius: 5px 0 0 5px;
+            font-size: 16px;
+        }
+        
+        .message-input button {
+            padding: 10px 20px;
+            background: #4299e1;
+            color: white;
+            border: none;
+            border-radius: 0 5px 5px 0;
+            cursor: pointer;
+            font-size: 16px;
+        }
+        
+        .message-input button:hover {
+            background: #3182ce;
+        }
+        
+        .message-input button:disabled {
+            background: #a0aec0;
+            cursor: not-allowed;
+        }
+        
+        input, select, button {
+            margin: 5px;
+            padding: 8px;
+            border: 1px solid #ddd;
+            border-radius: 4px;
+        }
+    </style>
+</head>
+<body>
+    <div class="chat-container">
+        <div class="chat-header">
+            <h1>Private Chat</h1>
+        </div>
+        
+        <div id="connectionStatus" class="connection-status disconnected">
+            Disconnected
+        </div>
+        
+        <div class="user-selection">
+            <label>Your JWT Token:</label>
+            <input type="text" id="jwtToken" placeholder="Enter your JWT token" style="width: 300px;">
+            
+            <label>Chat with:</label>
+            <input type="text" id="recipientUser" placeholder="Enter username to chat with">
+            
+            <button onclick="connect()">Connect</button>
+            <button onclick="disconnect()">Disconnect</button>
+            <button onclick="loadChatHistory()">Load History</button>
+        </div>
+        
+        <div id="chatMessages" class="chat-messages"></div>
+        
+        <div class="message-input">
+            <input type="text" id="messageInput" placeholder="Type your message..." disabled>
+            <button onclick="sendMessage()" id="sendButton" disabled>Send</button>
+        </div>
+    </div>
+
+    <script>
+        let stompClient = null;
+        let currentUser = null;
+        
+        function connect() {
+            const token = document.getElementById('jwtToken').value;
+            if (!token) {
+                alert('Please enter JWT token');
+                return;
+            }
+            
+            const socket = new SockJS('/ws');
+            stompClient = Stomp.over(socket);
+            
+            // Set up headers with JWT token
+            const headers = {
+                'Authorization': 'Bearer ' + token
+            };
+            
+            stompClient.connect(headers, function(frame) {
+                setConnected(true);
+                console.log('Connected: ' + frame);
+                
+                // Extract username from token (you might need to decode JWT properly)
+                currentUser = extractUsernameFromToken(token);
+                console.log('Current user: ' + currentUser);
+                
+                // Subscribe to private messages for THIS user
+                stompClient.subscribe('/user/queue/messages', function(message) {
+                    console.log('Received message: ', message);
+                    showMessage(JSON.parse(message.body));
+                });
+                
+                // Subscribe to chat history
+                stompClient.subscribe('/user/queue/history', function(message) {
+                    const messages = JSON.parse(message.body);
+                    displayChatHistory(messages);
+                });
+                
+                // Add user to chat
+                stompClient.send('/app/chat.addUser', {}, JSON.stringify({
+                    sender: currentUser,
+                    type: 'JOIN'
+                }));
+                
+            }, function(error) {
+                console.log('Connection error: ' + error);
+                setConnected(false);
+            });
+        }
+        
+        function disconnect() {
+            if (stompClient !== null) {
+                stompClient.disconnect();
+            }
+            setConnected(false);
+            console.log('Disconnected');
+        }
+        
+        function setConnected(connected) {
+            const statusDiv = document.getElementById('connectionStatus');
+            const messageInput = document.getElementById('messageInput');
+            const sendButton = document.getElementById('sendButton');
+            
+            if (connected) {
+                statusDiv.className = 'connection-status connected';
+                statusDiv.textContent = 'Connected';
+                messageInput.disabled = false;
+                sendButton.disabled = false;
+            } else {
+                statusDiv.className = 'connection-status disconnected';
+                statusDiv.textContent = 'Disconnected';
+                messageInput.disabled = true;
+                sendButton.disabled = true;
+            }
+        }
+        
+        function sendMessage() {
+            const messageContent = document.getElementById('messageInput').value.trim();
+            const recipient = document.getElementById('recipientUser').value.trim();
+            
+            if (messageContent && recipient && stompClient) {
+                const chatMessage = {
+                    content: messageContent,
+                    recipient: recipient, // Make sure this matches your backend field name
+                    type: 'CHAT'
+                };
+                
+                console.log('Sending message:', chatMessage);
+                stompClient.send('/app/chat.sendMessage', {}, JSON.stringify(chatMessage));
+                document.getElementById('messageInput').value = '';
+            } else {
+                console.log('Cannot send message - missing content, recipient, or connection');
+            }
+        }
+        
+        function loadChatHistory() {
+            const recipient = document.getElementById('recipientUser').value.trim();
+            if (recipient && stompClient) {
+                stompClient.send('/app/chat.getHistory', {}, JSON.stringify({
+                    otherUser: recipient
+                }));
+            }
+        }
+        
+        function showMessage(message) {
+            const messagesDiv = document.getElementById('chatMessages');
+            const messageElement = document.createElement('div');
+            
+            const isOwnMessage = message.sender === currentUser;
+            messageElement.className = 'message ' + (isOwnMessage ? 'sent' : 'received');
+            
+            const time = new Date(message.timestamp).toLocaleTimeString();
+            messageElement.innerHTML = `
+                <div><strong>${message.sender}:</strong> ${message.content}</div>
+                <div class="message-time">${time}</div>
+            `;
+            
+            messagesDiv.appendChild(messageElement);
+            messagesDiv.scrollTop = messagesDiv.scrollHeight;
+        }
+        
+        function displayChatHistory(messages) {
+            const messagesDiv = document.getElementById('chatMessages');
+            messagesDiv.innerHTML = ''; // Clear existing messages
+            
+            messages.forEach(message => {
+                showMessage(message);
+            });
+        }
+        
+        function extractUsernameFromToken(token) {
+            // Simple extraction - in production, properly decode JWT
+            try {
+                const payload = JSON.parse(atob(token.split('.')[1]));
+                return payload.sub || payload.username;
+            } catch (e) {
+                // Fallback - ask user to enter username
+                return prompt('Enter your username:');
+            }
+        }
+        
+        // Handle Enter key for sending messages
+        document.getElementById('messageInput').addEventListener('keypress', function(e) {
+            if (e.key === 'Enter') {
+                sendMessage();
+            }
+        });
+        
+        // Handle page unload
+        window.addEventListener('beforeunload', function() {
+            if (stompClient !== null) {
+                stompClient.disconnect();
+            }
+        });
+    </script>
+</body>
+</html>
