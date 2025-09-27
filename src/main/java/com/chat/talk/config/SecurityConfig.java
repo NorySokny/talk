@@ -33,10 +33,10 @@ public class SecurityConfig {
         http
                 .csrf(csrf -> csrf.disable()) // Disable CSRF completely
                 .authorizeHttpRequests(authz -> authz
-                                .requestMatchers("/api/auth/**").permitAll()
-                                .requestMatchers("/ws/**").permitAll()
-                                .requestMatchers("/", "/index.html", "/login.html", "/register.html", "/css/**", "/js/**").permitAll()
-                                .anyRequest().authenticated()
+                    .requestMatchers("/api/auth/**").permitAll()
+                    .requestMatchers("/ws/**").permitAll()
+                    // .requestMatchers("/", "/index.html", "/login.html", "/register.html", "/css/**", "/js/**").permitAll()
+                    .anyRequest().authenticated()
                 )
                 .sessionManagement(session ->
                         session.sessionCreationPolicy(SessionCreationPolicy.STATELESS)
@@ -46,6 +46,23 @@ public class SecurityConfig {
 
         return http.build();
     }
+
+    // @Bean
+    // public SecurityFilterChain webSecurity(HttpSecurity http) throws Exception {
+    //     http
+    //         .securityMatcher("/**")
+    //         .authorizeHttpRequests(auth -> auth
+    //             .requestMatchers("/login", "/css/**", "/js/**").permitAll()
+    //             .anyRequest().authenticated()
+    //         )
+    //         .formLogin(form -> form
+    //             .loginPage("/admin/login")
+    //             .defaultSuccessUrl("/", true)
+    //             .permitAll()
+    //         )
+    //         .logout(logout -> logout.permitAll());
+    //     return http.build();
+    // }
 
     @Bean
     public JwtAuthenticationFilter jwtAuthenticationFilter() {

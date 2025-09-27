@@ -16,11 +16,10 @@ import com.chat.talk.service.AuthService;
 import jakarta.validation.Valid;
 
 
-
 @RestController
 @RequestMapping("/api/auth")
 @CrossOrigin(origins = "*", maxAge = 3600)
-public class AuthController {
+public class AuthRestController {
     
     @Autowired
     AuthService authService;
