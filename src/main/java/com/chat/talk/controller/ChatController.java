@@ -9,9 +9,12 @@ import org.springframework.messaging.simp.SimpMessageHeaderAccessor;
 import org.springframework.messaging.simp.SimpMessagingTemplate;
 import org.springframework.messaging.simp.annotation.SendToUser;
 import org.springframework.stereotype.Controller;
+import org.springframework.ui.Model;
+import org.springframework.web.bind.annotation.GetMapping;
 
 import com.chat.talk.model.Message;
 import com.chat.talk.service.MessageService;
+
 
 
 @Controller
@@ -26,9 +29,10 @@ public class ChatController {
         this.messagingTemplate = messagingTemplate;
     }
 
-    @MessageMapping("/chat.sendMessage")
-    public void sendMessage(@Payload Message chatMessage) {
-        messagingTemplate.convertAndSend("/topic/public", chatMessage);
+    @GetMapping("/chat")
+    public String index(Model model) {
+        model.addAttribute("message", "Hello from Spring Boot!");
+        return "index";
     }
 
     @MessageMapping("/chat.addUser")

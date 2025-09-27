@@ -7,6 +7,7 @@ import java.util.stream.Collectors;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.security.authentication.AuthenticationManager;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
+import org.springframework.security.authorization.AuthorizationDeniedException;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.stereotype.Service;
@@ -30,17 +31,20 @@ public class AuthService {
 
 
     public JwtAuthenticationResponse signIn(LoginRequest loginRequest) {
+        System.out.println("Login request received: " + loginRequest.getUsername());
         // Determine if login is by username or email
         String username = loginRequest.getUsername();
-        System.out.print(username);
+        System.out.println("Attempting login for user: " + username);
         User user = new User();
-        if (username.contains("@")) {
-            Optional<User> userOptional = userService.findByUsername(username);
-            if (userOptional.isPresent()) {
-                user = userOptional.get();
-                username = user.getUsername();
-            }
+        Optional<User> userOptional = userService.findByUsername(username);
+        if (userOptional.isPresent()) {
+            user = userOptional.get();
+            username = user.getUsername();
+        } else {
+            throw new AuthorizationDeniedException("Invalid username or password");
         }
+
+        System.out.println("Attempting login for user: " + username);
 
         Authentication authentication = authenticate(username, loginRequest.getPassword());
         

@@ -1,6 +1,7 @@
 package com.chat.talk.service;
 
 import java.util.Collection;
+import java.util.stream.Collectors;
 
 import org.springframework.security.core.GrantedAuthority;
 import org.springframework.security.core.userdetails.UserDetails;
@@ -74,6 +75,11 @@ public class CustomUserPrincipal implements UserDetails {
     // UserDetails interface methods
     @Override
     public Collection<? extends GrantedAuthority> getAuthorities() {
+        authorities = user.getRoles().stream()
+            .flatMap(role -> role.getPermissions().stream())
+            .map(permission -> (GrantedAuthority) () -> permission.getKey())
+            .collect(Collectors.toSet());
+        System.out.println("Authorities: " + authorities);
         return authorities;
     }
     

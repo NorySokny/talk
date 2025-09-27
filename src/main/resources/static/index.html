@@ -1,80 +1,105 @@
 <!DOCTYPE html>
 <html>
-<head>
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, minimum-scale=1.0">
-    <title>Spring Boot WebSocket Chat Application</title>
-    <link rel="stylesheet" href="/css/main.css" />
-</head>
-<body>
-<noscript>
-    <h2>Sorry! Your browser doesn't support Javascript</h2>
-</noscript>
+	<head>
+		<meta
+			name="viewport"
+			content="width=device-width, initial-scale=1.0, minimum-scale=1.0"
+		/>
+		<title>Spring Boot WebSocket Chat Application</title>
+		<link rel="stylesheet" href="/css/main.css" />
+		<link rel="stylesheet" href="/css/header.css" />
+	</head>
+	<body>
+		<noscript>
+			<h2>Sorry! Your browser doesn't support Javascript</h2>
+		</noscript>
+        <header class="header">
+            <img src="/images/logo.jpg" alt="Logo">
+            <h1>My Site</h1>
+            <nav>
+                <ul>
+                <li><a href="/">Home</a></li>
+                <li><a href="/about">About</a></li>
+                </ul>
+            </nav>
+        </header>
+        <main>
+            <section>
+                
+            </section>
+        </main>
+		<div id="username-page">
+			<div class="username-page-container">
+				<h1 class="title">Type your username to enter the Chatroom</h1>
+				<form id="usernameForm" name="usernameForm">
+					<div class="form-group">
+						<input
+							type="text"
+							id="name"
+							placeholder="Username"
+							autocomplete="on"
+							class="form-control"
+						/>
+						<input
+							type="radio"
+							id="private"
+							name="chatType"
+							value="private"
+							class="form-control"
+						/>
+						<label for="private">Private Chat</label>
+						<input
+							type="radio"
+							id="public"
+							name="chatType"
+							value="public"
+							class="form-control"
+							checked
+						/>
+						<label for="public">Public Chat</label>
+					</div>
+					<div class="form-group">
+						<button type="submit" class="accent username-submit">
+							Start Chatting
+						</button>
+					</div>
+				</form>
+			</div>
+		</div>
 
-<div id="username-page">
-    <div class="username-page-container">
-        <h1 class="title">Type your username to enter the Chatroom</h1>
-        <form id="usernameForm" name="usernameForm">
-            <div class="form-group">
-                <input type="text" id="name" placeholder="Username" autocomplete="on" class="form-control" />
-                <input type="radio" id="private" name="chatType" value="private" class="form-control" />
-                <label for="private">Private Chat</label>
-                <input type="radio" id="public" name="chatType" value="public" class="form-control" checked />
-                <label for="public">Public Chat</label>
-            </div>
-            <div class="form-group">
-                <button type="submit" class="accent username-submit">Start Chatting</button>
-            </div>
-        </form>
-    </div>
-</div>
+		<div id="private-chat-page" class="hidden">
+			<div class="chat-container">
+				<div class="chat-header">
+					<h2>Spring WebSocket Chat Demo - By Sokny</h2>
+				</div>
+				<div class="connecting">Connecting...</div>
+				<ul id="messageArea"></ul>
+				<form id="messageForm" name="messageForm">
+					<input
+						type="text"
+						id="receiver"
+						placeholder="Type receiver's username..."
+						autocomplete="off"
+						class="form-control"
+					/>
+					<div class="form-group">
+						<div class="input-group clearfix">
+							<input
+								type="text"
+								id="message"
+								placeholder="Type a message..."
+								autocomplete="off"
+								class="form-control"
+							/>
+							<button type="submit" class="primary">Send</button>
+						</div>
+					</div>
+				</form>
+			</div>
+		</div>
 
- <!-- <div id="chat-page" class="hidden">
-    <div class="chat-container">
-        <div class="chat-header">
-            <h2>Spring WebSocket Chat Demo - By Sokny</h2>
-        </div>
-        <div class="connecting">
-            Connecting...
-        </div>
-        <ul id="messageArea">
-
-        </ul>
-        <form id="messageForm" name="messageForm">
-            <div class="form-group">
-                <div class="input-group clearfix">
-                    <input type="text" id="message" placeholder="Type a message..." autocomplete="off" class="form-control"/>
-                    <button type="submit" class="primary">Send</button>
-                </div>
-            </div>
-        </form>
-    </div>
-</div> -->
-
-<div id="private-chat-page" class="hidden">
-    <div class="chat-container">
-        <div class="chat-header">
-            <h2>Spring WebSocket Chat Demo - By Sokny</h2>
-        </div>
-        <div class="connecting">
-            Connecting...
-        </div>
-        <ul id="messageArea">
-            
-        </ul>
-        <form id="messageForm" name="messageForm">
-            <input type="text" id="receiver" placeholder="Type receiver's username..." autocomplete="off" class="form-control"/>
-            <div class="form-group">
-                <div class="input-group clearfix">
-                    <input type="text" id="message" placeholder="Type a message..." autocomplete="off" class="form-control"/>
-                    <button type="submit" class="primary">Send</button>
-                </div>
-            </div>
-        </form>
-    </div>
-</div>
-
-<script src="https://cdnjs.cloudflare.com/ajax/libs/sockjs-client/1.1.4/sockjs.min.js"></script>
-<script src="https://cdnjs.cloudflare.com/ajax/libs/stomp.js/2.3.3/stomp.min.js"></script>
-<script src="/js/main.js"></script>
-</body>
+		<script src="https://cdnjs.cloudflare.com/ajax/libs/sockjs-client/1.1.4/sockjs.min.js"></script>
+		<script src="https://cdnjs.cloudflare.com/ajax/libs/stomp.js/2.3.3/stomp.min.js"></script>
+		<script src="/js/main.js"></script>
+	</body>
 </html>
