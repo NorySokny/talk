@@ -62,7 +62,7 @@ public class UserService implements UserDetailsService {
         user.setPassword(passwordEncoder.encode(userSignup.getPassword()));
         return userRepository.save(user);
     }
-    
+
     public Optional<User> findByUsername(String username) {
         return userRepository.findByUsername(username);
     }

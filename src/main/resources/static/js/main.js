@@ -2,15 +2,36 @@
 
 var usernamePage = document.querySelector("#username-page");
 var chatPage = document.querySelector("#chat-page");
+var chatPanel = document.querySelector(".chat-panel");
 var privateChatPage = document.querySelector("#private-chat-page");
 var usernameForm = document.querySelector("#usernameForm");
 var messageForm = document.querySelector("#messageForm");
 var messageInput = document.querySelector("#message");
 var messageArea = document.querySelector("#messageArea");
 var connectingElement = document.querySelector(".connecting");
+let loginButton = document.querySelector("#loginButton");
+let loginForm = document.querySelector("#loginForm");
+let userList = document.querySelectorAll(".list-group-item");
 
 var stompClient = null;
 var username = null;
+
+async function init() {
+	const me = await auth.getProfile();
+	if (me) {
+		document.querySelector(".username").textContent = me.username;
+		username = me.username;
+	} else {
+		chatPanel.classList.add("d-none");
+	}
+}
+
+init();
+
+if (isAuthenticated()) {
+	privateChatPage.classList.remove("hidden");
+	document.querySelector(".login-section").remove();
+}
 
 var colors = [
 	"#2196F3",
@@ -23,41 +44,28 @@ var colors = [
 	"#39bbb0",
 ];
 
-let sokny_token = "eyJhbGciOiJIUzI1NiJ9.eyJzdWIiOiJzb2tueSIsImV4cCI6MTc1ODYyNzUwMCwiaWF0IjoxNzU4NjI3MTQwfQ.jO2wI00qDmTgDDraZJEyYEmonbXZZ6scd8rEdDQrd60";
-let admin_token = "eyJhbGciOiJIUzI1NiJ9.eyJzdWIiOiJhZG1pbiIsImV4cCI6MTc1ODk4ODg1MywiaWF0IjoxNzU4Mzg0MDUzfQ.1rwy1dHV0zgVez5ytz9sjNt0B8HphtUBW89Durcodj4";
+function connect() {
+	var socket = new SockJS("/ws");
+	stompClient = Stomp.over(socket);
+	var headers = {
+		Authorization: `Bearer ${getToken()}`,
+	};
 
-function connect(event) {
-	username = document.querySelector("#name").value.trim();
-    console.log(username);
-    console.log(username == 'admin');
-    let token = (username == 'admin') ? admin_token : sokny_token;
-    console.log(token);
-    
-	if (username) {
-		usernamePage.classList.add("hidden");
-		var socket = new SockJS("/ws");
-		stompClient = Stomp.over(socket);
-		var chatType = document.querySelector('input[name="chatType"]:checked').value;
-		if (chatType === "private") {
-            var headers = {
-                Authorization: `Bearer ${token}`
-            };
-            console.log("Header",headers);
-            
-			privateChatPage.classList.remove("hidden");
-			stompClient.connect(headers, onConnectedPrivate, onError);
-		} else {
-			chatPage.classList.remove("hidden");
-			stompClient.connect({}, onConnected, onError);
-		}
-	}
-
-	event.preventDefault();
+	privateChatPage.classList.remove("hidden");
+	stompClient.connect(headers, onConnectedPrivate, onError);
+	// } else {
+	// 	chatPage.classList.remove("hidden");
+	// 	stompClient.connect({}, onConnected, onError);
+	// }
 }
 
 function onConnected() {
 	stompClient.subscribe("/topic/public", onMessageReceived);
-	stompClient.send("/app/chat.addUser",{},JSON.stringify({ sender: username, type: "JOIN" }));
+	stompClient.send(
+		"/app/chat.addUser",
+		{},
+		JSON.stringify({ sender: username, type: "JOIN" })
+	);
 	connectingElement.classList.add("hidden");
 }
 
@@ -67,7 +75,8 @@ function onConnectedPrivate() {
 }
 
 function onError(error) {
-	connectingElement.textContent ="Could not connect to WebSocket server. Please refresh this page to try again!";
+	connectingElement.textContent =
+		"Could not connect to WebSocket server. Please refresh this page to try again!";
 	connectingElement.style.color = "red";
 }
 
@@ -91,7 +100,6 @@ function sendMessage(event) {
 
 function sendMessagePrivate(event) {
 	var messageContent = messageInput.value.trim();
-	var receiver = document.querySelector("#receiver").value.trim();
 	if (messageContent && stompClient) {
 		var chatMessage = {
 			sender: username,
@@ -100,7 +108,11 @@ function sendMessagePrivate(event) {
 			type: "CHAT",
 		};
 
-		stompClient.send("/app/chat.privateMessage", {}, JSON.stringify(chatMessage));
+		stompClient.send(
+			"/app/chat.privateMessage",
+			{},
+			JSON.stringify(chatMessage)
+		);
 		messageInput.value = "";
 	}
 	event.preventDefault();
@@ -112,7 +124,7 @@ function onMessageReceived(payload) {
 
 	var messageElement = document.createElement("li");
 
-    if(message.type === 'JOIN') {
+	if (message.type === "JOIN") {
 		messageElement.classList.add("event-message");
 		message.content = message.sender + " joined!";
 	} else if (message.type === "LEAVE") {
@@ -155,6 +167,92 @@ function getAvatarColor(messageSender) {
 	return colors[index];
 }
 
-usernameForm.addEventListener("submit", connect, true);
+function login(event) {
+	event.preventDefault();
+	const username = document.querySelector("#username").value.trim();
+	const password = document.querySelector("#passwordInput").value;
+
+	// Validate inputs
+	if (!validateInputs(username, password)) {
+		return;
+	}
+
+	// Send login request
+	if (!authenticateUser(username, password)) {
+		return;
+	}
+
+	let loginSection = document.querySelector(".login-section");
+	privateChatPage.classList.remove("hidden");
+	chatPanel.classList.remove("d-none");
+	loginSection.remove();
+
+	connect();
+}
+
+function validateInputs(username, password) {
+	if (!username) {
+		showError("Please enter a username");
+		document.querySelector("#username").focus();
+		return false;
+	}
+
+	if (!password) {
+		showError("Please enter a password");
+		document.querySelector("#password").focus();
+		return false;
+	}
+
+	if (password.length < 3) {
+		showError("Password must be at least 6 characters");
+		return false;
+	}
+
+	return true;
+}
+
+function showError(message) {
+	// Instead of alert, show error in UI (better UX)
+	const errorDiv =
+		document.querySelector("#error-message") || createErrorElement();
+	errorDiv.textContent = message;
+	errorDiv.style.display = "block";
+}
+
+function createErrorElement() {
+	const errorDiv = document.createElement("div");
+	errorDiv.id = "error-message";
+	errorDiv.style.color = "red";
+	errorDiv.style.marginTop = "10px";
+	document.querySelector("form").appendChild(errorDiv);
+	return errorDiv;
+}
+
+async function authenticateUser(username, password) {
+	return await auth.login(username, password);
+}
+
+function selectUser(e) {
+	console.log("user selected");
+	console.log(e.target.classList.add("active"));
+}
+
 messageForm.addEventListener("submit", sendMessage, true);
 privateChatPage.addEventListener("submit", sendMessagePrivate, true);
+// usernameForm.addEventListener("submit", connect, true);
+loginForm.addEventListener("submit", login, true);
+
+let receiver = null;
+userList.forEach((user) => {
+	user.addEventListener("click", () => {
+		// Remove 'active' class from all items
+		userList.forEach((i) => i.classList.remove("active"));
+
+		// Add 'active' class to clicked item
+		user.classList.add("active");
+		user.classList.add("active");
+		receiver = user.getAttribute("data-username");
+		console.log("Clicked username:", receiver);
+		connect();
+	});
+});
