@@ -69,12 +69,11 @@ const auth = {
 			});
 
 			console.log("status:", response.status);
-			const data = await response.json();
 			if (!response.ok) {
 				removeToken();
 				return false;
 			}
-
+			const data = await response.json();
 			console.log("data:", data);
 			return data;
 		} catch (error) {

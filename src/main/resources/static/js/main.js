@@ -167,7 +167,7 @@ function getAvatarColor(messageSender) {
 	return colors[index];
 }
 
-function login(event) {
+async function login(event) {
 	event.preventDefault();
 	const username = document.querySelector("#username").value.trim();
 	const password = document.querySelector("#passwordInput").value;
@@ -178,10 +178,14 @@ function login(event) {
 	}
 
 	// Send login request
-	if (!authenticateUser(username, password)) {
+    let isSuccess = await authenticateUser(username, password);
+	if (!isSuccess) {
+    console.log("Login failed");
 		return;
 	}
 
+    console.log("Login succerss");
+    
 	let loginSection = document.querySelector(".login-section");
 	privateChatPage.classList.remove("hidden");
 	chatPanel.classList.remove("d-none");
