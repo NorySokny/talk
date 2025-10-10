@@ -1,20 +1,42 @@
 services:
   talk-app:
-    image: talk/app
-    container_name: talk_app
+    image: talk/app:v1
+    container_name: spring-app
     restart: unless-stopped
     ports:
-      - "8082:8080"
+      - "${SERVER_PORT}:8080"
     networks:
-      - backend-v3_run
+      - talk_app_network
     environment:
       - SPRING_APPLICATION_NAME=talk
       - SPRING_JPA_HIBERNATE_DDL_AUTO=update
-      - SPRING_DATASOURCE_URL=jdbc:mysql://run_mysql:3306/talk_db
-      - SPRING_DATASOURCE_USERNAME=root
-      - SPRING_DATASOURCE_PASSWORD=123456@Abc
+      - SPRING_DATASOURCE_URL=jdbc:mysql://${DB_HOST}:${DB_PORT}/${DB_NAME}
+      - SPRING_DATASOURCE_USERNAME=${DB_USER}
+      - SPRING_DATASOURCE_PASSWORD=${DB_PASSWORD}
+      - SPRING_PROFILES_ACTIVE=${SPRING_PROFILES_ACTIVE}
       - SPRING_DATASOURCE_DRIVER_CLASS_NAME=com.mysql.cj.jdbc.Driver
+    depends_on:
+      - talk-db
+  talk-db:
+    image: mysql/mysql-server:latest
+    container_name: mysql_container
+    restart: unless-stopped
+    ports:
+      - "3307:3306"
+    networks:
+      - talk_app_network
+    environment:
+      - MYSQL_ROOT_PASSWORD=${DB_PASSWORD}
+      - MYSQL_DATABASE=${DB_NAME}
+      - MYSQL_USER=${DB_USER}
+      - MYSQL_PASSWORD=${DB_PASSWORD}
+      - MYSQL_ALLOW_EMPTY_PASSWORD=no
+    volumes:
+      - mysql_data:/var/lib/mysql
+
+volumes:
+  mysql_data:
 
 networks:
-  backend-v3_run:
-    external: true
+  talk_app_network:
+    driver: bridge
