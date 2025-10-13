@@ -1,10 +1,13 @@
 #!/bin/bash
 set -e  # Exit on any error
 
-TAG="v1"
+TAG="1.0.1"
 # Build the Docker image for the Spring Boot application
 echo "Building Docker image for talk/app..."
-docker build talk/app -t ${TAG} .
+docker buildx build \
+  --platform linux/amd64,linux/arm64 \
+  -t myrepo/myapp:${TAG} \
+  --push .
 
 # Start the application using Docker Compose
 echo "Starting services with Docker Compose..."

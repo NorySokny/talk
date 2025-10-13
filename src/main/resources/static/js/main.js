@@ -53,10 +53,6 @@ function connect() {
 
 	privateChatPage.classList.remove("hidden");
 	stompClient.connect(headers, onConnectedPrivate, onError);
-	// } else {
-	// 	chatPage.classList.remove("hidden");
-	// 	stompClient.connect({}, onConnected, onError);
-	// }
 }
 
 function onConnected() {
