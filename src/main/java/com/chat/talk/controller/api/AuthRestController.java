@@ -31,6 +31,7 @@ public class AuthRestController {
 
     @PostMapping("/signup")
     public ResponseEntity<?> registerUser(@Valid @RequestBody SignUpRequest signUpRequest) {
-        return ResponseEntity.ok(new ApiResponse(authService.signUp(signUpRequest), "User registered successfully"));
+        authService.signUp(signUpRequest);
+        return ResponseEntity.ok(ApiResponse.success("User registered successfully"));
     }
 }

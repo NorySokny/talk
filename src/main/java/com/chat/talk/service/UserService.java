@@ -18,6 +18,7 @@ import org.springframework.stereotype.Service;
 import com.chat.talk.dto.SignUpRequest;
 import com.chat.talk.dto.UserDto;
 import com.chat.talk.dto.UserUpdateRequest;
+import com.chat.talk.exception.ResourceNotFoundException;
 import com.chat.talk.model.Role;
 import com.chat.talk.model.User;
 import com.chat.talk.repository.UserRepository;
@@ -60,6 +61,9 @@ public class UserService implements UserDetailsService {
         user.setEmail(userSignup.getEmail());
         user.setUsername(userSignup.getUsername());
         user.setPassword(passwordEncoder.encode(userSignup.getPassword()));
+        user.setPhone(userSignup.getPhone());
+        user.setFirstName(userSignup.getFirstName());
+        user.setLastName(userSignup.getLastName());
         return userRepository.save(user);
     }
 
@@ -121,6 +125,15 @@ public class UserService implements UserDetailsService {
     //     );
     //     return userRepository.findAll(PageRequest.of(pageNumber, pageSize));
     // }
+
+    public User getById(Long id) {
+        Optional<User> user = userRepository.findById(id);
+        if (user.isPresent()) {
+            return user.get();
+        } else {
+            throw new ResourceNotFoundException("User not found by id");
+        }
+    }
 
     public boolean existsByUsername(String username) {
         return userRepository.existsByUsername(username);

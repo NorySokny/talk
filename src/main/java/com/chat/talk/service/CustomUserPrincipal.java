@@ -73,6 +73,11 @@ public class CustomUserPrincipal implements UserDetails {
     // }
     
     // UserDetails interface methods
+
+    public Long getId() {
+        return user.getId();
+    }
+
     @Override
     public Collection<? extends GrantedAuthority> getAuthorities() {
         authorities = user.getRoles().stream()

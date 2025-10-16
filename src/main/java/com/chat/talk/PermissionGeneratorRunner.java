@@ -8,7 +8,7 @@ import com.chat.talk.model.PermissionService;
 @Component
 public class PermissionGeneratorRunner implements CommandLineRunner {
 
-    private PermissionService permissionService;
+    private final PermissionService permissionService;
 
     public PermissionGeneratorRunner(PermissionService permissionService) {
         this.permissionService = permissionService;

@@ -15,6 +15,7 @@ import org.springframework.stereotype.Service;
 import com.chat.talk.dto.JwtAuthenticationResponse;
 import com.chat.talk.dto.LoginRequest;
 import com.chat.talk.dto.SignUpRequest;
+import com.chat.talk.exception.ResourceAlreadyExistsException;
 import com.chat.talk.model.User;
 import com.chat.talk.utils.JwtUtil;
 
@@ -71,11 +72,11 @@ public class AuthService {
 
     public boolean signUp(SignUpRequest signUpRequest) {
         if (userService.existsByUsername(signUpRequest.getUsername())) {
-            return false;
+            throw new ResourceAlreadyExistsException("User already exists with this username!");
         }
         
         if (userService.existsByEmail(signUpRequest.getEmail())) {
-            return false;
+            throw new ResourceAlreadyExistsException("User already exists with this email!");
         }
         
         userService.createUser(signUpRequest);
