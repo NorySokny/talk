@@ -1,11 +1,13 @@
 package com.chat.talk;
 
 import org.springframework.boot.CommandLineRunner;
+import org.springframework.core.annotation.Order;
 import org.springframework.stereotype.Component;
 
 import com.chat.talk.model.PermissionService;
 
 @Component
+@Order(1)
 public class PermissionGeneratorRunner implements CommandLineRunner {
 
     private final PermissionService permissionService;

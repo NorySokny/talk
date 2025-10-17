@@ -176,12 +176,12 @@ async function login(event) {
 	// Send login request
     let isSuccess = await authenticateUser(username, password);
 	if (!isSuccess) {
-    console.log("Login failed");
+        console.log("Login failed");
 		return;
 	}
 
     console.log("Login succerss");
-    
+    init();
 	let loginSection = document.querySelector(".login-section");
 	privateChatPage.classList.remove("hidden");
 	chatPanel.classList.remove("d-none");

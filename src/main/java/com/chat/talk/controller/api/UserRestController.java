@@ -14,6 +14,8 @@ import com.chat.talk.service.CustomUserPrincipal;
 import com.chat.talk.service.UserService;
 
 
+
+
 @RestController
 @RequestMapping("/api/users")
 public class UserRestController {
@@ -26,13 +28,8 @@ public class UserRestController {
     //     return ResponseEntity.ok(userService.getProfile());
     // }
 
-    // @GetMapping("/me")
-    // @PreAuthorize("hasAuthority('USER_READ')")
-    // public ResponseEntity<?> getMe(Authentication authentication) {
-    //     System.out.println("OK");
-    //     return ResponseEntity.ok(authentication.getPrincipal());
-    // }
     @GetMapping("/me")
+    // @PreAuthorize("hasAuthority('USER_READ')")
     public ResponseEntity<UserDto> getMe(Authentication authentication) {
         CustomUserPrincipal principal = (CustomUserPrincipal) authentication.getPrincipal();
         System.out.println(principal.getId());

@@ -1,25 +1,77 @@
 package com.chat.talk.service;
 
-import org.springframework.stereotype.Service;
+import java.time.LocalDateTime;
+import java.util.List;
+import java.util.Optional;
 
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Pageable;
+import org.springframework.stereotype.Service;
+import java.util.ArrayList;
+import com.chat.talk.dto.MessageDto;
+import com.chat.talk.dto.MessageMapper;
+import com.chat.talk.dto.MessageRequest;
+import com.chat.talk.exception.ResourceNotFoundException;
 import com.chat.talk.model.Message;
+import com.chat.talk.model.User;
 import com.chat.talk.repository.MessageRepository;
 
 @Service
 public class MessageService {
 
-    private final MessageRepository messageRepository;
+    @Autowired
+    private MessageRepository messageRepository;
 
-    public MessageService(MessageRepository messageRepository) {
-        this.messageRepository = messageRepository;
+    @Autowired
+    private UserService userService;
+
+    // public Message saveMessage(MessageRequest messageRequest) {
+    //     Message message = new Message();
+    //     message.setSender(messageRequest.getSender());
+    //     message.setReceiver(messageRequest.getReceiver());
+    //     message.setContent(messageRequest.getContent());
+    //     message.setTimestamp(LocalDateTime.now());
+        
+    //     return messageRepository.save(message);
+    // }
+
+    public void saveMessage(MessageRequest messageRequest) {
+        Message message = new Message();
+
+        Optional<User> getSender = userService.findByUsername(messageRequest.getSender());
+        Optional<User> getReceiver = userService.findByUsername(messageRequest.getReceiver());
+        message.setSender(getSender.get());
+        message.setReceiver(getReceiver.get());
+        message.setContent(messageRequest.getContent());
+        message.setTimestamp(LocalDateTime.now());
+        
+        messageRepository.save(message);
     }
 
-    public Message saveMessage(String sender, String receiver, String content) {
-        Message message = new Message();
-        message.setSender(sender);
-        message.setReceiver(receiver);
-        message.setContent(content);
-        
-        return messageRepository.save(message);
+    public List<MessageDto> getMessageHistories(String sender, String receiver) {
+        Optional<User> senderUser = userService.findByUsername(sender);
+        if (senderUser.isEmpty()) {
+            throw new ResourceNotFoundException("Sender could not found!");
+        }
+        Optional<User> receiverUser = userService.findByUsername(receiver);
+        if (receiverUser.isEmpty()) {
+            throw new ResourceNotFoundException("Receiver could not found!");
+        }
+
+        List<Message> messages = messageRepository.findBySenderAndReceiver(senderUser.get(), receiverUser.get());
+        List<MessageDto> messageHistories = new ArrayList<>();
+        for (Message message : messages) {
+            messageHistories.add(MessageMapper.tMessageDto(message));
+        }
+        return messageHistories;
+    }
+
+    public Page<MessageDto> getMessage(Long id, int page, int size) {
+        User receiver = userService.getById(id);
+        Pageable pageable = PageRequest.of(page, size);
+        Page<MessageDto> mPage = messageRepository.findByReceiver(receiver, pageable).map(message -> MessageMapper.tMessageDto(message));
+        return mPage;
     }
 }

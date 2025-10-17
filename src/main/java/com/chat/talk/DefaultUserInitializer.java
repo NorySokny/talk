@@ -8,6 +8,7 @@ import java.util.Set;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.CommandLineRunner;
 import org.springframework.context.annotation.Bean;
+import org.springframework.core.annotation.Order;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Component;
 
@@ -19,6 +20,7 @@ import com.chat.talk.repository.RoleRepository;
 import com.chat.talk.repository.UserRepository;
 
 @Component
+@Order(2)
 public class DefaultUserInitializer {
     
     @Autowired

@@ -2,28 +2,37 @@ package com.chat.talk.controller.api;
 
 import java.util.List;
 
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.data.domain.Page;
+import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
-import com.chat.talk.model.Message;
-import com.chat.talk.repository.MessageRepository;
+import com.chat.talk.dto.ApiResponse;
+import com.chat.talk.dto.MessageDto;
+import com.chat.talk.service.MessageService;
+import org.springframework.web.bind.annotation.RequestParam;
+
 
 @RestController
 @RequestMapping("/api/messages")
 public class MessageRestController {
     
-    private final MessageRepository messageRepository;
-
-    public MessageRestController(MessageRepository messageRepository) {
-        this.messageRepository = messageRepository;
-    }
+    @Autowired
+    private MessageService messageService;
 
     @GetMapping("/history/{sender}/{receiver}")
-    @PreAuthorize("hasAuthority('MESSAGE_VIEW')")
-    public List<Message> getConversation(@PathVariable String sender, @PathVariable String receiver) {
-        return messageRepository.findBySenderAndReceiver(sender, receiver);
+    // @PreAuthorize("hasAuthority('MESSAGE_VIEW')")
+    public ResponseEntity<ApiResponse<List<MessageDto>>> getConversation(@PathVariable String sender, @PathVariable String receiver) {
+        List<MessageDto> messageDtos = messageService.getMessageHistories(sender, receiver);
+        return ResponseEntity.ok(ApiResponse.success(messageDtos));
+    }
+
+    @GetMapping("/histories/{id}")
+    public ResponseEntity<ApiResponse<Page<MessageDto>>> getMethodName(@PathVariable Long id, @RequestParam(defaultValue = "0") int page, @RequestParam(defaultValue = "10") int size) {
+        return ResponseEntity.ok(ApiResponse.success(messageService.getMessage(id, page, size)));
     }
 }

@@ -12,7 +12,7 @@ import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.GetMapping;
 
-import com.chat.talk.model.Message;
+import com.chat.talk.dto.MessageRequest;
 import com.chat.talk.service.MessageService;
 
 
@@ -36,20 +36,16 @@ public class ChatController {
     }
 
     @MessageMapping("/chat.addUser")
-    public void addUser(@Payload Message chatMessage, SimpMessageHeaderAccessor headerAccessor) {
+    public void addUser(@Payload MessageRequest chatMessage, SimpMessageHeaderAccessor headerAccessor) {
         headerAccessor.getSessionAttributes().put("username", chatMessage.getSender());
         messagingTemplate.convertAndSend("/topic/public", chatMessage);
     }
 
     @MessageMapping("/chat.privateMessage")
-    @SendToUser("/queue/messages")
-    public Message sendToUser(@Payload Message message, Principal principal) {
+    // @SendToUser("/queue/messages")
+    public MessageRequest sendToUser(@Payload MessageRequest message, Principal principal) {
 
-        messageService.saveMessage(
-            message.getSender(),
-            message.getReceiver(),
-            message.getContent()
-        );
+        messageService.saveMessage(message);
 
         // Send to destination
         if (message.getReceiver() != null) {

@@ -106,6 +106,9 @@ public class UserService implements UserDetailsService {
             dto.setId(user.getId());
             dto.setUsername(user.getUsername());
             dto.setEmail(user.getEmail());
+            dto.setFirstName(user.getFirstName());
+            dto.setLastName(user.getLastName());
+            dto.setPhone(user.getPhone());
             dto.setRoles(
                 user.getRoles().stream()
                     .map(Role::getName)
