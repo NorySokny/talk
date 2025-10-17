@@ -4,7 +4,7 @@ stages:          # List of stages for jobs, and their order of execution
   - deploy
 
 variables:
-  - IMAGE_NAME: sokny/talk-app
+  IMAGE_NAME: sokny/talk-app
 
 build-job:       # This job runs in the build stage, which runs first.
   stage: build
