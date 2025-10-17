@@ -37,6 +37,7 @@ build-job:
     - NEW_VERSION="$major.$minor.$patch"
     - echo "🚀 New version $NEW_VERSION"
     - echo $NEW_VERSION > version.txt
+    - echo "APP_VERSION=$NEW_VERSION" > .env
 
     # Build and push Docker image
     - echo "$CI_REGISTRY_PASSWORD" | docker login -u "$CI_REGISTRY_USER" --password-stdin

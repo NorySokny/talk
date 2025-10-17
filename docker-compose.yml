@@ -1,6 +1,6 @@
 services:
   talk-app:
-    image: sokny/talk-app:1.0.1
+    image: sokny/talk-app:${APP_VERSION}
     container_name: spring-app
     restart: unless-stopped
     ports:
