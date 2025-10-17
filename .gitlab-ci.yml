@@ -1,3 +1,5 @@
+image: docker:latest
+
 stages:          # List of stages for jobs, and their order of execution
   - build
   - test
@@ -8,8 +10,6 @@ variables:
 
 build-job:       # This job runs in the build stage, which runs first.
   stage: build
-  before_script:
-    - echo "$(docker --version)" || apt install docker
   script:
     - echo "Compiling the code..."
     - VERSION=$(cat version.txt)
