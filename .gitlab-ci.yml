@@ -1,4 +1,6 @@
 image: docker:latest
+services:
+  - docker:dind
 
 stages:
   - build
@@ -9,6 +11,8 @@ variables:
   IMAGE_NAME: sokny/talk-app
   CI_REGISTRY_PASSWORD: "123456@Abc"
   CI_REGISTRY_USER: "sokny"
+  DOCKER_DRIVER: overlay2
+  DOCKER_TLS_CERTDIR: ""
 
 # ===============================
 # 📦 BUILD STAGE
