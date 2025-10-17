@@ -1,20 +1,22 @@
 #!/bin/bash
 set -e  # Exit on any error
 
-TAG="1.0.1"
-# Build the Docker image for the Spring Boot application
-echo "Building Docker image for talk/app..."
-docker buildx build \
-  --platform linux/amd64,linux/arm64 \
-  -t myrepo/myapp:${TAG} \
-  --push .
+# Read current version
+VERSION=$(cat version.txt)
+#!/bin/bash
 
-# Start the application using Docker Compose
-echo "Starting services with Docker Compose..."
-docker compose up -d
+# Split version and bump patch number
+IFS='.' read -r major minor patch <<< "$VERSION"
+patch=$((patch + 1))
+NEW_VERSION="$major.$minor.$patch"
 
-echo "Checking service status..."
-docker compose ps
+# Update version.txt
+echo "$NEW_VERSION" > version.txt
 
-echo "Build and deployment complete!"
-echo "Application should be available at: http://localhost:8082"
+# Build and tag image
+docker build -t sokny/talk-app:$NEW_VERSION .
+
+# (Optional) Push to registry
+docker push sokny/talk-app:$NEW_VERSION
+
+echo "✅ Built and tagged: sokny/talk-app:$NEW_VERSION"
