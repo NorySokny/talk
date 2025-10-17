@@ -10,10 +10,13 @@ variables:
 
 build-job:       # This job runs in the build stage, which runs first.
   stage: build
+  before_script:
+    - VERSION=$(cat version.txt)
+    - major=$(echo "$VERSION" | cut -d. -f1)
+    - minor=$(echo "$VERSION" | cut -d. -f2)
+    - patch=$(echo "$VERSION" | cut -d. -f3)
   script:
     - echo "Compiling the code..."
-    - VERSION=$(cat version.txt)
-    - IFS='.' read -r major minor patch <<< "$VERSION"
     - patch=$((patch + 1))
     - NEW_VERSION="$major.$minor.$patch"
     - echo $NEW_VERSION > version.txt
