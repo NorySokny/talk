@@ -14,6 +14,8 @@ import lombok.Setter;
 @Getter
 public class MessageDto {
 
+    private Long id;
+    
     @NotBlank
     private String content;
     
