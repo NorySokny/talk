@@ -1,6 +1,7 @@
 package com.chat.talk.service;
 
 import java.time.LocalDateTime;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
 
@@ -9,7 +10,7 @@ import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
-import java.util.ArrayList;
+
 import com.chat.talk.dto.MessageDto;
 import com.chat.talk.dto.MessageMapper;
 import com.chat.talk.dto.MessageRequest;
@@ -71,7 +72,8 @@ public class MessageService {
     public Page<MessageDto> getMessage(Long id, int page, int size) {
         User receiver = userService.getById(id);
         Pageable pageable = PageRequest.of(page, size);
-        Page<MessageDto> mPage = messageRepository.findByReceiver(receiver, pageable).map(message -> MessageMapper.tMessageDto(message));
+        Page<MessageDto> mPage = messageRepository.findBySenderOrReceiver(receiver, receiver, pageable).map(message -> MessageMapper.tMessageDto(message));
+        // Page<MessageDto> mPage = messageRepository.findByReceiver(receiver, pageable).map(message -> MessageMapper.tMessageDto(message));
         return mPage;
     }
 }
