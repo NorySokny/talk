@@ -76,4 +76,16 @@ public class MessageService {
         // Page<MessageDto> mPage = messageRepository.findByReceiver(receiver, pageable).map(message -> MessageMapper.tMessageDto(message));
         return mPage;
     }
+    
+    public Page<MessageDto> getMessageByUsername(String username, int page, int size) {
+        Optional<User> receiver = userService.findByUsername(username);
+        if (receiver.isEmpty()) {
+            throw new ResourceNotFoundException("Receiver not found with this username " + username);
+        }
+        User userReceiver = receiver.get();
+        Pageable pageable = PageRequest.of(page, size);
+        Page<MessageDto> mPage = messageRepository.findBySenderOrReceiver(userReceiver, userReceiver, pageable).map(message -> MessageMapper.tMessageDto(message));
+        // Page<MessageDto> mPage = messageRepository.findByReceiver(receiver, pageable).map(message -> MessageMapper.tMessageDto(message));
+        return mPage;
+    }
 }
