@@ -35,7 +35,7 @@ public class MessageRestController {
         return ResponseEntity.ok(ApiResponse.success(messageService.getMessage(id, page, size)));
     }
 
-    @GetMapping("/histories/{username}")
+    @GetMapping("/histories/username/{username}")
     public ResponseEntity<ApiResponse<Page<MessageDto>>> getMessageByUsername(@PathVariable String username, @RequestParam(defaultValue = "0") int page, @RequestParam(defaultValue = "10") int size) {
         return ResponseEntity.ok(ApiResponse.success(messageService.getMessageByUsername(username, page, size)));
     }
