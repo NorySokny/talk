@@ -4,7 +4,7 @@ services:
 
 stages:
   - build
-  - test
+  - push
   - deploy
 
 variables:
@@ -19,56 +19,32 @@ variables:
 # ===============================
 build-job:
   stage: build
+  rules:
+    - if: '$CI_COMMIT_TAG'
   script:
-    # Check version.txt exists or create default
-    - if [ ! -f version.txt ]; then echo "1.0.0" > version.txt; fi
-
-    # Read current version
-    - VERSION=$(cat version.txt)
-    - echo "📌 Current version $VERSION"
-
-    # Split version number into major, minor, patch
-    - major=$(echo "$VERSION" | cut -d. -f1)
-    - minor=$(echo "$VERSION" | cut -d. -f2)
-    - patch=$(echo "$VERSION" | cut -d. -f3)
-
-    # Increment patch version
-    - patch=$((patch + 1))
-    - NEW_VERSION="$major.$minor.$patch"
-    - echo "🚀 New version $NEW_VERSION"
-    - echo $NEW_VERSION > version.txt
-    - echo "APP_VERSION=$NEW_VERSION" > .env
-
     # Build and push Docker image
-    - echo "$CI_REGISTRY_PASSWORD" | docker login -u "$CI_REGISTRY_USER" --password-stdin
-    - docker build -t $IMAGE_NAME:$NEW_VERSION -t $IMAGE_NAME:latest .
-    - docker push $IMAGE_NAME:$NEW_VERSION
-    - docker push $IMAGE_NAME:latest
+    - echo "🚀 Building image $IMAGE_NAME:$CI_COMMIT_TAG ..."
+    - docker build -t $IMAGE_NAME:$CI_COMMIT_TAG .
+    - docker tag $IMAGE_NAME:$CI_COMMIT_TAG $IMAGE_NAME:latest
     - echo "✅ Build and push complete."
 
-# ===============================
-# 🧪 TEST STAGE
-# ===============================
-unit-test-job:
-  stage: test
+push:
+  stage: push
+  rules:
+    - if: '$CI_COMMIT_TAG'
   script:
-    - echo "Running unit tests..."
-    - sleep 5
-    - echo "✅ Unit tests passed"
-
-lint-test-job:
-  stage: test
-  script:
-    - echo "Linting code..."
-    - sleep 2
-    - echo "✅ No lint issues found"
+    - echo "$CI_REGISTRY_PASSWORD" | docker login -u "$CI_REGISTRY_USER" --password-stdin
+    - docker push $IMAGE_NAME:$CI_COMMIT_TAG
+    - docker push $IMAGE_NAME:latest
 
 # ===============================
 # 🚀 DEPLOY STAGE
 # ===============================
-deploy-job:
+deploy:
   stage: deploy
-  environment: production
+  rules:
+    - if: '$CI_COMMIT_TAG'
   script:
-    - echo "Deploying application version $(cat version.txt)..."
-    - echo "✅ Deployment successful."
+    - echo "APP_VERSION=$CI_COMMIT_TAG" > .env
+    - scp .env devuser@152.42.206.199:/var/www/chat/.env
+    - ssh devuser@152.42.206.199 "bash /var/www/chat/deploy.sh"
