@@ -26,5 +26,6 @@ deploy:
     - chmod 600 ~/.ssh/id_rsa                 # Ensure correct permissions
     - ssh-add ~/.ssh/id_rsa
     - echo "APP_VERSION=$CI_COMMIT_TAG" > .env
-    # - scp .env devuser@152.42.206.199:/var/www/chat/.env
-    - ssh devuser@152.42.206.199 "bash /var/www/chat/deploy.sh"
+    - ssh -i ~/.ssh/id_rsa  devuser@152.42.206.199 "bash /var/www/chat/deploy.sh"
+  after_script:
+    - eval "$(ssh-agent -k)"
