@@ -28,5 +28,8 @@ deploy:
     - ssh-keyscan -H 152.42.206.199 >> ~/.ssh/known_hosts
   script:
     - echo "APP_VERSION=$CI_COMMIT_TAG" > .env
-    - scp .env devuser@152.42.206.199:/var/www/chat/.env
-    - ssh devuser@152.42.206.199 "bash /var/www/chat/deploy.sh"
+        # Debug: confirm env file exists
+    - ls -l .env
+    - scp -v .env devuser@152.42.206.199:/var/www/chat/.env
+    # Run deploy script on server with debug
+    - ssh -v devuser@152.42.206.199 "bash -x /var/www/chat/deploy.sh"
