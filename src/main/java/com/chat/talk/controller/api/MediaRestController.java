@@ -52,7 +52,7 @@ public class MediaRestController {
             Files.createDirectories(filePath.getParent());
             Files.copy(file.getInputStream(), filePath, StandardCopyOption.REPLACE_EXISTING);
 
-             return ResponseEntity.ok(new UploadResponse("File uploaded successfully", fileName, "/api/media/files/" + fileName, file.getSize()));
+            return ResponseEntity.ok(new UploadResponse("File uploaded successfully", fileName, fileName, file.getSize()));
         } catch (Exception e) {
             e.printStackTrace();
             return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR)
