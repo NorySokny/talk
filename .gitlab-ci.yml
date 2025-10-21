@@ -27,9 +27,10 @@ deploy:
     - ssh-add ~/.ssh/id_rsa
     - ssh-keyscan -H 152.42.206.199 >> ~/.ssh/known_hosts
   script:
+    # Generate .env
     - echo "APP_VERSION=$CI_COMMIT_TAG" > .env
-        # Debug: confirm env file exists
     - ls -l .env
-    - scp -v .env devuser@152.42.206.199:/var/www/chat/.env
-    # Run deploy script on server with debug
-    - ssh -v devuser@152.42.206.199 "bash -x /var/www/chat/deploy.sh"
+    # Copy .env to server (allow failure for debugging)
+    - scp -v .env devuser@152.42.206.199:/var/www/chat/.env || echo "SCP failed"
+    # Run deploy script with debug (allow failure temporarily)
+    - ssh -v devuser@152.42.206.199 "bash -x /var/www/chat/deploy.sh" || echo "Remote deploy failed"
