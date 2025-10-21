@@ -25,4 +25,3 @@ deploy:
     - cp "$SSH_KEY_FILE" ~/.ssh/id_rsa       # Copy the temporary file
     - chmod 600 ~/.ssh/id_rsa                 # Ensure correct permissions
     - ssh-add ~/.ssh/id_rsa
-    - ssh-keyscan -H 152.42.206.199 >> ~/.ssh/known_hosts
