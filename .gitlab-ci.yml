@@ -37,18 +37,18 @@ deploy:
   stage: deploy
   rules:
     - if: '$CI_COMMIT_TAG'
-  script:
-    - echo $SSH_KEY
+  before_script:
     # Install SSH client if missing
     - 'which ssh-agent || ( apt-get update -y && apt-get install openssh-client -y )'
     # Start ssh-agent
     - eval $(ssh-agent -s)
-    # Add private key from variable
-    - echo "$SSH_KEY" | tr -d '\r' | ssh-add -
-    # Setup known_hosts to avoid interactive prompt
+        # Setup known_hosts to avoid interactive prompt
     - mkdir -p ~/.ssh
     - chmod 700 ~/.ssh
+    # Add private key from variable
+    - echo "$SSH_KEY" | tr -d '\r' | ssh-add -
     - ssh-keyscan -H 152.42.206.199 2>/dev/null >> ~/.ssh/known_hosts
+  script:
     - echo "APP_VERSION=$CI_COMMIT_TAG" > .env
     - scp .env devuser@152.42.206.199:/var/www/chat/.env
     - ssh devuser@152.42.206.199 "bash /var/www/chat/deploy.sh"
