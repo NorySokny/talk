@@ -1,35 +1,25 @@
-# # .gitlab-ci.yml
-# image: maven:3.9-eclipse-temurin-17
-
-# stages:
-#   - test
-
-# variables:
-#   MAVEN_OPTS: "-Dmaven.repo.local=.m2/repository"
-
-# cache:
-#   paths:
-#     - .m2/repository/
-
-# unit-test:
-#   stage: test
-#   script:
-#     - mvn clean test
-#   artifacts:
-#     when: always
-#     reports:
-#       junit:
-#         - target/surefire-reports/TEST-*.xml
-#     paths:
-#       - target/surefire-reports/
-#     expire_in: 1 week
+# .gitlab-ci.yml
+image: maven:3.9-eclipse-temurin-17
 
 stages:
   - test
 
-hello_world:
+variables:
+  MAVEN_OPTS: "-Dmaven.repo.local=.m2/repository"
+
+cache:
+  paths:
+    - .m2/repository/
+
+unit-test:
   stage: test
-  image: alpine:latest
   script:
-    - echo "🚀 Hello World from GitLab Runner!"
-    - uname -a
+    - mvn clean test
+  artifacts:
+    when: always
+    reports:
+      junit:
+        - target/surefire-reports/TEST-*.xml
+    paths:
+      - target/surefire-reports/
+    expire_in: 1 week
