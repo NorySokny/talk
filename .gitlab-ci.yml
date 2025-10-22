@@ -24,6 +24,7 @@
 #       - target/surefire-reports/
 #     expire_in: 1 week
 
+
 stages:
   - test
 
