@@ -1,4 +1,5 @@
 stages:
+  - build
   - deploy
 
 variables:
@@ -8,6 +9,25 @@ variables:
   DOCKER_DRIVER: overlay2
   DOCKER_TLS_CERTDIR: ""
 
+# ===============================
+# 📦 BUILD STAGE
+# ===============================
+build-job:
+  stage: build
+  image: docker:latest
+  services:
+    - docker:dind
+  rules:
+    - if: '$CI_COMMIT_TAG'
+  script:
+    # Build and push Docker image
+    - echo "🚀 Building image $IMAGE_NAME:$CI_COMMIT_TAG ..."
+    - docker build -t $IMAGE_NAME:$CI_COMMIT_TAG .
+    - docker tag $IMAGE_NAME:$CI_COMMIT_TAG $IMAGE_NAME:latest
+    - echo "✅ Build and push complete."
+    - echo "$CI_REGISTRY_PASSWORD" | docker login -u "$CI_REGISTRY_USER" --password-stdin
+    - docker push $IMAGE_NAME:$CI_COMMIT_TAG
+    - docker push $IMAGE_NAME:latest
 
 # ===============================
 # 🚀 DEPLOY STAGE
@@ -28,7 +48,7 @@ deploy:
     - cat ~/.ssh/id_rsa
     - ssh-keyscan -H 152.42.206.199 2>/dev/null >> ~/.ssh/known_hosts
     - echo "APP_VERSION=$CI_COMMIT_TAG" > .env
-    - scp .env devuser@152.42.206.199:/var/www/chat/.env
-    - ssh -i ~/.ssh/id_rsa  devuser@152.42.206.199 "bash /var/www/chat/deploy.sh"
+    - scp -i ~/.ssh/id_rsa .env devuser@152.42.206.199:/var/www/chat/.env
+    - ssh -i ~/.ssh/id_rsa devuser@152.42.206.199 "bash /var/www/chat/deploy.sh"
   after_script:
     - eval "$(ssh-agent -k)"
