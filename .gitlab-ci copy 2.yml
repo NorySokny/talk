@@ -1,0 +1,60 @@
+stages:
+  - build
+  - test
+  - deploy
+
+variables:
+  IMAGE_NAME: sokny/talk-app
+  CI_REGISTRY_PASSWORD: "123456@Abc"
+  CI_REGISTRY_USER: "sokny"
+  DOCKER_DRIVER: overlay2
+  DOCKER_TLS_CERTDIR: ""
+  MAVEN_OPTS: "-Dmaven.repo.local=.m2/repository"
+
+cache:
+  paths:
+    - .m2/repository/
+
+before_script:
+  - echo "Starting CI/CD pipeline"
+# ===============================
+# 📦 BUILD STAGE
+# ===============================
+build-job:
+  stage: build
+  image: docker:latest
+  services:
+    - docker:dind
+  rules:
+    - if: '$CI_COMMIT_TAG'
+  script:
+    # Build and push Docker image
+    - echo "🚀 Building image $IMAGE_NAME:$CI_COMMIT_TAG ..."
+    - docker build -t $IMAGE_NAME:$CI_COMMIT_TAG .
+    - docker tag $IMAGE_NAME:$CI_COMMIT_TAG $IMAGE_NAME:latest
+    - echo "✅ Build and push complete."
+    - echo "$CI_REGISTRY_PASSWORD" | docker login -u "$CI_REGISTRY_USER" --password-stdin
+    - docker push $IMAGE_NAME:$CI_COMMIT_TAG
+    - docker push $IMAGE_NAME:latest
+
+# ===============================
+# 🚀 DEPLOY STAGE
+# ===============================
+deploy:
+  stage: deploy
+  image: docker:latest
+  services:
+  - docker:dind
+  rules:
+    - if: '$CI_COMMIT_TAG'
+  script:
+    - eval $(ssh-agent -s)
+    - mkdir -p ~/.ssh
+    - cp "$SSH_KEY_FILE" ~/.ssh/id_rsa       # Copy the temporary file
+    - chmod 600 ~/.ssh/id_rsa                 # Ensure correct permissions
+    - ssh-add ~/.ssh/id_rsa
+    - ssh-keyscan -H 152.42.206.199 2>/dev/null >> ~/.ssh/known_hosts
+    - scp -i ~/.ssh/id_rsa .env devuser@152.42.206.199:/var/www/chat/version.txt
+    - ssh -i ~/.ssh/id_rsa devuser@152.42.206.199 "bash /var/www/chat/deploy.sh"
+  after_script:
+    - eval "$(ssh-agent -k)"
