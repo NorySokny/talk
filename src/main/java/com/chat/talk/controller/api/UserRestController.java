@@ -4,6 +4,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
@@ -12,6 +13,7 @@ import com.chat.talk.dto.UserMapper;
 import com.chat.talk.model.User;
 import com.chat.talk.service.CustomUserPrincipal;
 import com.chat.talk.service.UserService;
+
 
 
 
@@ -36,5 +38,10 @@ public class UserRestController {
         User user = userService.getById(principal.getId());
         UserDto dto = UserMapper.toDTO(user);
         return ResponseEntity.ok(dto);
+    }
+
+    @GetMapping("/{name}")
+    public String greet(@PathVariable String name) {
+        return "Hello, " + name;
     }
 }

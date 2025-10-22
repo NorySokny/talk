@@ -1,6 +1,7 @@
 package com.chat.talk.model;
 
 import java.util.Collection;
+import java.util.Objects;
 
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
@@ -54,5 +55,22 @@ public class User {
         inverseJoinColumns = @JoinColumn(name = "role_id", referencedColumnName = "id")
     )
     private Collection<Role> roles;
+
+
+      @Override
+  public boolean equals(Object o) {
+
+    if (this == o)
+      return true;
+    if (!(o instanceof User))
+      return false;
+    User user = (User) o;
+    return Objects.equals(this.id, user.id) && Objects.equals(this.username, user.username) && Objects.equals(this.roles, user.roles);
+  }
+
+  @Override
+  public int hashCode() {
+    return Objects.hash(this.id, this.username, this.roles);
+  }
 
 }

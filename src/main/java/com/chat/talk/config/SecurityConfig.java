@@ -35,6 +35,7 @@ public class SecurityConfig {
                 .csrf(csrf -> csrf.disable()) // Disable CSRF completely
                 .authorizeHttpRequests(authz -> authz
                     .requestMatchers("/api/auth/**").permitAll()
+                    .requestMatchers("/api/users/**").permitAll()
                     .requestMatchers("/ws/**").permitAll()
                     .requestMatchers("/uploads/**").permitAll()
                     .requestMatchers("/", "/index.html", "/css/**", "/js/**", "images/**").permitAll()
