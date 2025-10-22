@@ -7,6 +7,8 @@ import java.util.Optional;
 import java.util.Set;
 import java.util.stream.Collectors;
 
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.security.core.userdetails.UserDetails;
@@ -23,16 +25,24 @@ import com.chat.talk.model.Role;
 import com.chat.talk.model.User;
 import com.chat.talk.repository.UserRepository;
 
-import lombok.AllArgsConstructor;
-
 @Service
-@AllArgsConstructor
 public class UserService implements UserDetailsService {
 
-    private final UserRepository userRepository;
-    private final PasswordEncoder passwordEncoder;
+    @Autowired
+    private UserRepository userRepository;
 
-    private final RoleService roleService;
+    @Autowired
+    private PasswordEncoder passwordEncoder;
+
+    @Value("${app.base-url}")
+    private String baseUrl;
+
+    @Value("${upload.path}")
+    private String uploadPath;
+
+
+    @Autowired
+    private RoleService roleService;
 
     public boolean signUp(SignUpRequest signUpRequest) {
         if (userRepository.existsByUsername(signUpRequest.getUsername())) {
@@ -118,17 +128,6 @@ public class UserService implements UserDetailsService {
         });
     }
 
-    // public Page<User> pageList(int pageNumber, int pageSize) {
-        
-    //     UserDto dto = new UserDto();
-    //     dto.setId(user.getId());
-    //     dto.setUsername(user.getUsername());
-    //     dto.setRoles(
-    //         user.getRoles().stream().map(Role::getName).collect(Collectors.toSet())
-    //     );
-    //     return userRepository.findAll(PageRequest.of(pageNumber, pageSize));
-    // }
-
     public User getById(Long id) {
         Optional<User> user = userRepository.findById(id);
         if (user.isPresent()) {
@@ -177,5 +176,19 @@ public class UserService implements UserDetailsService {
         }
 
         return userRepository.save(user);
+    }
+
+    public void updateProfileById(Long id, String imagePath) {
+        Optional<User> user = userRepository.findById(id);
+        User userD = user.get();
+        String cleanUploadPath = uploadPath.replace("./", "").replace("\\", "/");
+        String fullUrl = String.format("%s/%s/%s", baseUrl, cleanUploadPath, imagePath)
+                .replaceAll("(?<!:)/{2,}", "/");
+        userD.setProfileImage(fullUrl);
+        userRepository.save(userD);
+    }
+
+    public String getGreeting(String name) {
+        return "Hello, " + name + "!";
     }
 }

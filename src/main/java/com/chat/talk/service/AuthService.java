@@ -26,24 +26,20 @@ import lombok.AllArgsConstructor;
 public class AuthService {
     
     @Autowired
-    private AuthenticationManager authenticationManager;
-    private JwtUtil tokenProvider;
-    private UserService userService;
+    private final AuthenticationManager authenticationManager;
+    private final JwtUtil tokenProvider;
+    
+    private final UserService userService;
 
 
     public JwtAuthenticationResponse signIn(LoginRequest loginRequest) {
-        System.out.println("Login request received: " + loginRequest.getUsername());
-        // Determine if login is by username or email
         String username = loginRequest.getUsername();
-        System.out.println("Attempting login for user: " + username);
-        User user = new User();
         Optional<User> userOptional = userService.findByUsername(username);
-        if (userOptional.isPresent()) {
-            user = userOptional.get();
-            username = user.getUsername();
-        } else {
+        if (userOptional.isEmpty()) {
             throw new AuthorizationDeniedException("Invalid username or password");
         }
+
+        User user = userOptional.get();
 
         System.out.println("Attempting login for user: " + username);
 
@@ -58,10 +54,13 @@ public class AuthService {
         
         return new JwtAuthenticationResponse(
             jwt,
+            user.getFirstName(),
+            user.getLastName(),
             user.getId(),
             user.getUsername(),
             user.getEmail(),
-            roles
+            roles,
+            user.getProfileImage()
         );
     }
 

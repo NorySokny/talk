@@ -16,9 +16,15 @@ import com.chat.talk.dto.ErrorResponse;
 public class GlobalExceptionHandler {
     
     @ExceptionHandler(Exception.class)
-    public ResponseEntity<?> handleGenericException(Exception e) {
-        // This might be returning 403 for any exception
-        return ResponseEntity.status(HttpStatus.FORBIDDEN).body("Access denied");
+    public ResponseEntity<?> handleGenericException(Exception e, WebRequest request) {
+        ErrorResponse errorResponse = new ErrorResponse(
+            500,
+            e.getMessage(),
+            LocalDateTime.now(),
+            request.getDescription(false)
+        );
+        
+        return new ResponseEntity<>(errorResponse, HttpStatus.INTERNAL_SERVER_ERROR);
     }
 
     // Check if you have something like this in a @ControllerAdvice:

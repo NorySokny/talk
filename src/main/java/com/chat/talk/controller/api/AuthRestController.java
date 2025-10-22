@@ -24,6 +24,10 @@ public class AuthRestController {
     @Autowired
     AuthService authService;
     
+    // @PostMapping("/signin")
+    // public ResponseEntity<?> authenticateUser(@Valid @RequestBody LoginRequest loginRequest) {
+    //    return ResponseEntity.ok(authService.signIn(loginRequest));
+    // }
     @PostMapping("/signin")
     public ResponseEntity<?> authenticateUser(@Valid @RequestBody LoginRequest loginRequest) {
        return ResponseEntity.ok(authService.signIn(loginRequest));
