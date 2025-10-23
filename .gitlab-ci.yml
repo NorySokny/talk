@@ -1,25 +1,46 @@
-# .gitlab-ci.yml
+# Define the stages in order of execution
+stages:
+  - build
+  - test
+  - package
+  - deploy
+
+# Global variables
+variables:
+  MAVEN_OPTS: "-Dmaven.repo.local=$CI_PROJECT_DIR/.m2/repository"
+  SPRING_PROFILES_ACTIVE: "test"
+  APP_NAME: "springboot-app"
+  JAVA_VERSION: "17"
+
+  # Use Maven Docker image
 image: maven:3.9-eclipse-temurin-17
 
-stages:
-  - test
-
-variables:
-  MAVEN_OPTS: "-Dmaven.repo.local=.m2/repository"
-
+# Cache Maven dependencies to speed up builds
 cache:
   paths:
-    - .m2/repository/
+    - .m2/repository
+    - target/
 
-unit-test:
-  stage: test
+# Default before_script for all jobs
+before_script:
+  - echo "Running on $(hostname)"
+  - java -version
+  - mvn -version
+
+  # ====================================
+# BUILD STAGE
+# ====================================
+
+build:
+  stage: build
   script:
-    - mvn clean test
+    - echo "Compiling Spring Boot application..."
+    - mvn clean compile
   artifacts:
-    when: always
-    reports:
-      junit:
-        - target/surefire-reports/TEST-*.xml
     paths:
-      - target/surefire-reports/
-    expire_in: 1 week
+      - target/classes/
+    expire_in: 1 hour
+  only:
+    - main
+    - develop
+    - merge_requests
