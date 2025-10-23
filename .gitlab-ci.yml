@@ -1,3 +1,6 @@
+# GitLab CI/CD Configuration for Spring Boot Application
+# Place this file as .gitlab-ci.yml in your repository root
+
 # Define the stages in order of execution
 stages:
   - build
@@ -12,7 +15,7 @@ variables:
   APP_NAME: "springboot-app"
   JAVA_VERSION: "17"
 
-  # Use Maven Docker image
+# Use Maven Docker image
 image: maven:3.9-eclipse-temurin-17
 
 # Cache Maven dependencies to speed up builds
@@ -27,7 +30,7 @@ before_script:
   - java -version
   - mvn -version
 
-  # ====================================
+# ====================================
 # BUILD STAGE
 # ====================================
 
