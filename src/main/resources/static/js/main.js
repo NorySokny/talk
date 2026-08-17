@@ -97,8 +97,9 @@ function sendMessage(event) {
 function sendMessagePrivate(event) {
 	var messageContent = messageInput.value.trim();
 	if (messageContent && stompClient) {
+		// sender is derived server-side from the authenticated STOMP principal,
+		// not trusted from the client payload.
 		var chatMessage = {
-			sender: username,
 			receiver: receiver,
 			content: messageInput.value,
 			type: "CHAT",

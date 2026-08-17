@@ -15,10 +15,11 @@ public class JwtAuthenticationResponse {
     private String email;
     private String profileUrlString;
     private String accessToken;
+    private String refreshToken;
     private String tokenType = "Bearer";
     private List<String> roles;
-    
-    public JwtAuthenticationResponse(String accessToken, String firstName, String lastName, Long id, String username, String email, List<String> roles, String profile) {
+
+    public JwtAuthenticationResponse(String accessToken, String refreshToken, String firstName, String lastName, Long id, String username, String email, List<String> roles, String profile) {
         this.id = id;
         this.firstName = firstName;
         this.lastName = lastName;
@@ -26,6 +27,7 @@ public class JwtAuthenticationResponse {
         this.email = email;
         this.profileUrlString = profile;
         this.accessToken = accessToken;
+        this.refreshToken = refreshToken;
         this.roles = roles;
     }
 }

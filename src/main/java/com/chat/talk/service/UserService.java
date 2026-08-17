@@ -1,6 +1,7 @@
 package com.chat.talk.service;
 
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Optional;
@@ -18,6 +19,7 @@ import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 
 import com.chat.talk.dto.SignUpRequest;
+import com.chat.talk.dto.UserCreateRequest;
 import com.chat.talk.dto.UserDto;
 import com.chat.talk.dto.UserUpdateRequest;
 import com.chat.talk.exception.ResourceNotFoundException;
@@ -44,28 +46,28 @@ public class UserService implements UserDetailsService {
     @Autowired
     private RoleService roleService;
 
-    public boolean signUp(SignUpRequest signUpRequest) {
-        if (userRepository.existsByUsername(signUpRequest.getUsername())) {
-            return false;
-        }
-        
-        if (userRepository.existsByEmail(signUpRequest.getEmail())) {
-            return false;
-        }
-        
-        System.out.println("Creating user...");
+    public User create(UserCreateRequest request) {
         User user = new User();
-        user.setEmail(signUpRequest.getEmail());
-        user.setUsername(signUpRequest.getUsername());
-        user.setPassword(passwordEncoder.encode(signUpRequest.getPassword()));
-        userRepository.save(user);
-        return true;
-    }
+        user.setUsername(request.getUsername());
+        user.setEmail(request.getEmail());
+        user.setPassword(passwordEncoder.encode(request.getPassword()));
+        user.setEnabled(request.isEnabled());
 
-    public User create(User user) {
+        if (request.getRoles() != null && !request.getRoles().isEmpty()) {
+            Set<Role> roles = new HashSet<>();
+            for (String roleName : request.getRoles()) {
+                Role role = roleService.findByName(roleName);
+                if (role == null) {
+                    throw new ResourceNotFoundException("Role not found: " + roleName);
+                }
+                roles.add(role);
+            }
+            user.setRoles(roles);
+        }
+
         return userRepository.save(user);
     }
-    
+
     public User createUser(SignUpRequest userSignup) {
         User user = new User();
         user.setEmail(userSignup.getEmail());
@@ -74,6 +76,12 @@ public class UserService implements UserDetailsService {
         user.setPhone(userSignup.getPhone());
         user.setFirstName(userSignup.getFirstName());
         user.setLastName(userSignup.getLastName());
+
+        Role defaultRole = roleService.findByName(com.chat.talk.DefaultUserInitializer.DEFAULT_USER_ROLE);
+        if (defaultRole != null) {
+            user.setRoles(new HashSet<>(Collections.singletonList(defaultRole)));
+        }
+
         return userRepository.save(user);
     }
 
@@ -147,9 +155,9 @@ public class UserService implements UserDetailsService {
 
     @Override
     public UserDetails loadUserByUsername(String username) throws UsernameNotFoundException {
-        Optional<User> user = userRepository.findByUsername(username);
-        User user2 = user.get();
-        return new CustomUserPrincipal(user2, new ArrayList<>());
+        User user = userRepository.findByUsernameWithRolesAndPermissions(username)
+                .orElseThrow(() -> new UsernameNotFoundException("User not found with username: " + username));
+        return new CustomUserPrincipal(user, new ArrayList<>());
     }
 
     public User update(UserUpdateRequest userUpdateRequest, Long userId) {
@@ -179,13 +187,13 @@ public class UserService implements UserDetailsService {
     }
 
     public void updateProfileById(Long id, String imagePath) {
-        Optional<User> user = userRepository.findById(id);
-        User userD = user.get();
+        User user = userRepository.findById(id)
+                .orElseThrow(() -> new ResourceNotFoundException("User not found by id"));
         String cleanUploadPath = uploadPath.replace("./", "").replace("\\", "/");
         String fullUrl = String.format("%s/%s/%s", baseUrl, cleanUploadPath, imagePath)
                 .replaceAll("(?<!:)/{2,}", "/");
-        userD.setProfileImage(fullUrl);
-        userRepository.save(userD);
+        user.setProfileImage(fullUrl);
+        userRepository.save(user);
     }
 
     public String getGreeting(String name) {

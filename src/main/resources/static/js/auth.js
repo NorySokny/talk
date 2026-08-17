@@ -1,24 +1,69 @@
 // auth.js - Token management utilities
 
-// Store token in localStorage
+// Store access token in localStorage
 function setToken(token) {
-	localStorage.setItem("token", token);
+	localStorage.setItem("accessToken", token);
 }
 
-// Retrieve token from localStorage
+// Retrieve access token from localStorage
 function getToken() {
-	return localStorage.getItem("token");
+	return localStorage.getItem("accessToken");
 }
 
-// Remove token (for logout)
+// Remove access token (for logout)
 function removeToken() {
-	localStorage.removeItem("token");
+	localStorage.removeItem("accessToken");
+}
+
+function setRefreshToken(token) {
+	localStorage.setItem("refreshToken", token);
+}
+
+function getRefreshToken() {
+	return localStorage.getItem("refreshToken");
+}
+
+function removeRefreshToken() {
+	localStorage.removeItem("refreshToken");
 }
 
 // Check if user is authenticated
 function isAuthenticated() {
 	const token = getToken();
 	return token !== null && token !== undefined;
+}
+
+// Exchange the stored refresh token for a new access/refresh token pair.
+// Returns true on success, false (and clears storage) on failure.
+async function refreshAccessToken() {
+	const refreshToken = getRefreshToken();
+	if (!refreshToken) {
+		return false;
+	}
+
+	try {
+		const response = await fetch("/api/auth/refresh", {
+			method: "POST",
+			headers: { "Content-Type": "application/json" },
+			body: JSON.stringify({ refreshToken }),
+		});
+
+		if (!response.ok) {
+			removeToken();
+			removeRefreshToken();
+			return false;
+		}
+
+		const body = await response.json();
+		setToken(body.data.accessToken);
+		setRefreshToken(body.data.refreshToken);
+		return true;
+	} catch (error) {
+		console.error("Error refreshing token:", error);
+		removeToken();
+		removeRefreshToken();
+		return false;
+	}
 }
 
 const auth = {
@@ -32,50 +77,67 @@ const auth = {
 				body: JSON.stringify({ username, password }), // shorthand
 			});
 
-			const data = await response.json();
-			console.log(data);
+			const body = await response.json();
 
 			if (!response.ok) {
-				// Handle different error cases
-				if (response.status === 401) {
-					showError("Invalid credentials");
-				} else if (response.status === 400) {
-					showError("Invalid credentials");
-				} else {
-					showError("Invalid credentials");
-				}
+				showError("Invalid credentials");
 				return false;
 			}
 
-			const token = data.accessToken;
-
-			setToken(token);
-			localStorage.setItem("profile", token);
+			setToken(body.data.accessToken);
+			setRefreshToken(body.data.refreshToken);
 		} catch (error) {
 			showError("Login failed. Please try again.");
 			return false;
 		}
 		return true;
 	},
-	getProfile: async () => {
+	logout: async () => {
+		const refreshToken = getRefreshToken();
 		try {
-			const token = getToken();
-			const response = await fetch("/api/users/me", {
+			if (refreshToken) {
+				await fetch("/api/auth/logout", {
+					method: "POST",
+					headers: { "Content-Type": "application/json" },
+					body: JSON.stringify({ refreshToken }),
+				});
+			}
+		} catch (error) {
+			console.error("Error during logout:", error);
+		} finally {
+			removeToken();
+			removeRefreshToken();
+		}
+	},
+	getProfile: async () => {
+		const fetchMe = async () => {
+			return fetch("/api/users/me", {
 				method: "GET",
 				headers: {
 					"Content-Type": "application/json",
-					Authorization: "Bearer " + token,
+					Authorization: "Bearer " + getToken(),
 				},
 			});
+		};
 
-			console.log("status:", response.status);
+		try {
+			let response = await fetchMe();
+
+			if (response.status === 401) {
+				const refreshed = await refreshAccessToken();
+				if (!refreshed) {
+					return false;
+				}
+				response = await fetchMe();
+			}
+
 			if (!response.ok) {
 				removeToken();
+				removeRefreshToken();
 				return false;
 			}
-			const data = await response.json();
-			console.log("data:", data);
-			return data;
+			const body = await response.json();
+			return body.data;
 		} catch (error) {
 			console.error("Error fetching profile:", error);
 			return false;

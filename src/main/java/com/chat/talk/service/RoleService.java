@@ -12,17 +12,21 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import com.chat.talk.dto.RoleRequest;
+import com.chat.talk.exception.ResourceNotFoundException;
 import com.chat.talk.model.Permission;
 import com.chat.talk.model.Role;
+import com.chat.talk.repository.PermissionRepository;
 import com.chat.talk.repository.RoleRepository;
 
 @Service
 public class RoleService {
 
     private final RoleRepository roleRepository;
+    private final PermissionRepository permissionRepository;
 
-    public RoleService(RoleRepository roleRepository) {
+    public RoleService(RoleRepository roleRepository, PermissionRepository permissionRepository) {
         this.roleRepository = roleRepository;
+        this.permissionRepository = permissionRepository;
     }
 
     public Page<Role> getRoles(int pageSize, int pageNumber) {
@@ -33,19 +37,22 @@ public class RoleService {
     public Role createRole(RoleRequest roleRequest) {
         Role role = new Role();
         role.setName(roleRequest.getName());
+
         Set<Permission> permissions = new HashSet<>();
         if (roleRequest.getPermissions() != null) {
-            for (String perm : roleRequest.getPermissions()) {
-                Permission permission = new Permission();
-                permission.setKey(perm);
+            for (String key : roleRequest.getPermissions()) {
+                Permission permission = permissionRepository.findByKey(key);
+                if (permission == null) {
+                    throw new ResourceNotFoundException("Permission not found: " + key);
+                }
                 permissions.add(permission);
             }
         }
-        
+
         role.setPermissions(permissions);
         return roleRepository.save(role);
     }
-    
+
     public Role findByName(String name) {
         return roleRepository.findByName(name);
     }
@@ -55,6 +62,9 @@ public class RoleService {
     }
 
     public void deleteById(Long id) {
+        if (!roleRepository.existsById(id)) {
+            throw new ResourceNotFoundException("Role not found by id: " + id);
+        }
         roleRepository.deleteById(id);
     }
 
@@ -73,7 +83,7 @@ public class RoleService {
         if (roleIds == null || roleIds.isEmpty()) {
             return new ArrayList<>();
         }
-    
+
         return roleRepository.findAllById(roleIds);
     }
 
