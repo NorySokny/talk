@@ -1,0 +1,364 @@
+/* ==========================================================================
+   Chat page — sidebar + conversation layout
+   ========================================================================== */
+
+.chat-shell {
+    height: 100vh;
+    display: flex;
+    background-color: var(--color-bg);
+}
+
+/* ---------- Sidebar ---------- */
+
+.sidebar {
+    flex: 0 0 320px;
+    display: flex;
+    flex-direction: column;
+    background-color: var(--color-surface);
+    border-right: 1px solid var(--color-border);
+}
+
+.sidebar-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 1.25rem 1.25rem 1rem;
+}
+
+.brand {
+    display: flex;
+    align-items: center;
+    gap: 0.6rem;
+}
+
+.brand img {
+    width: 34px;
+    height: 34px;
+    border-radius: 10px;
+    object-fit: cover;
+}
+
+.brand span {
+    font-size: 1.05rem;
+    font-weight: 800;
+    letter-spacing: -0.01em;
+}
+
+.sidebar-search {
+    padding: 0 1.25rem 1rem;
+}
+
+.sidebar-search .form-control {
+    padding-top: 0.65rem;
+    padding-bottom: 0.65rem;
+}
+
+.contact-list {
+    flex: 1;
+    list-style: none;
+    margin: 0;
+    padding: 0.25rem 0.6rem;
+    overflow-y: auto;
+}
+
+.contact-item {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    padding: 0.65rem 0.65rem;
+    border-radius: var(--radius-md);
+    cursor: pointer;
+    transition: background-color 0.12s ease;
+}
+
+.contact-item:hover {
+    background-color: var(--color-surface-muted);
+}
+
+.contact-item.active {
+    background-color: #eef0fe;
+}
+
+.contact-item .avatar {
+    width: 44px;
+    height: 44px;
+    font-size: 1rem;
+}
+
+.contact-meta {
+    flex: 1;
+    min-width: 0;
+}
+
+.contact-name {
+    font-weight: 600;
+    font-size: 0.92rem;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.contact-sub {
+    font-size: 0.8rem;
+    color: var(--color-text-faint);
+}
+
+.contact-badge {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 20px;
+    height: 20px;
+    padding: 0 6px;
+    border-radius: var(--radius-pill);
+    background: var(--gradient-brand);
+    color: #fff;
+    font-size: 0.72rem;
+    font-weight: 700;
+}
+
+.sidebar-footer {
+    display: flex;
+    align-items: center;
+    gap: 0.7rem;
+    padding: 1rem 1.25rem;
+    border-top: 1px solid var(--color-border);
+}
+
+.sidebar-footer .avatar {
+    width: 40px;
+    height: 40px;
+    font-size: 0.95rem;
+}
+
+.me-info {
+    flex: 1;
+    min-width: 0;
+}
+
+.me-name {
+    font-weight: 700;
+    font-size: 0.88rem;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.me-status {
+    display: flex;
+    align-items: center;
+    gap: 0.35rem;
+    font-size: 0.76rem;
+    color: var(--color-text-faint);
+}
+
+.me-status::before {
+    content: "";
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background-color: var(--color-success);
+}
+
+/* ---------- Main conversation area ---------- */
+
+.chat-main {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+}
+
+.chat-empty {
+    flex: 1;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-direction: column;
+    gap: 0.5rem;
+    color: var(--color-text-faint);
+    text-align: center;
+    padding: 2rem;
+}
+
+.chat-empty svg {
+    width: 56px;
+    height: 56px;
+    opacity: 0.5;
+    margin-bottom: 0.5rem;
+}
+
+.chat-empty h3 {
+    color: var(--color-text-muted);
+    font-size: 1rem;
+}
+
+.chat-conversation {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    min-height: 0;
+}
+
+.chat-header {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    padding: 1rem 1.5rem;
+    border-bottom: 1px solid var(--color-border);
+    background-color: var(--color-surface);
+}
+
+.chat-header .back-btn {
+    display: none;
+}
+
+.chat-header .avatar {
+    width: 40px;
+    height: 40px;
+    font-size: 0.95rem;
+}
+
+.chat-header-info {
+    display: flex;
+    flex-direction: column;
+    gap: 0.15rem;
+    min-width: 0;
+}
+
+.peer-name {
+    font-weight: 700;
+    font-size: 0.95rem;
+}
+
+.connecting {
+    font-size: 0.78rem;
+    color: var(--color-text-faint);
+}
+
+.connecting.error {
+    color: var(--color-danger);
+}
+
+.message-area {
+    flex: 1;
+    list-style: none;
+    margin: 0;
+    padding: 1.5rem;
+    overflow-y: auto;
+    display: flex;
+    flex-direction: column;
+    gap: 0.6rem;
+}
+
+.event-message {
+    align-self: center;
+    font-size: 0.78rem;
+    color: var(--color-text-faint);
+    background-color: var(--color-surface-muted);
+    padding: 0.3rem 0.9rem;
+    border-radius: var(--radius-pill);
+    margin: 0.4rem 0;
+}
+
+.msg {
+    max-width: 62%;
+    display: flex;
+    flex-direction: column;
+    gap: 0.2rem;
+}
+
+.msg-bubble {
+    padding: 0.65rem 0.95rem;
+    border-radius: var(--radius-lg);
+    font-size: 0.92rem;
+    line-height: 1.45;
+    word-wrap: break-word;
+    white-space: pre-wrap;
+}
+
+.msg-time {
+    font-size: 0.7rem;
+    color: var(--color-text-faint);
+    padding: 0 0.35rem;
+}
+
+.msg--in {
+    align-self: flex-start;
+}
+
+.msg--in .msg-bubble {
+    background-color: var(--color-surface-muted);
+    color: var(--color-text);
+    border-bottom-left-radius: var(--radius-sm);
+}
+
+.msg--out {
+    align-self: flex-end;
+    align-items: flex-end;
+}
+
+.msg--out .msg-bubble {
+    background: var(--gradient-brand);
+    color: #fff;
+    border-bottom-right-radius: var(--radius-sm);
+}
+
+.composer {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    padding: 1rem 1.5rem;
+    border-top: 1px solid var(--color-border);
+    background-color: var(--color-surface);
+}
+
+.composer .form-control {
+    flex: 1;
+}
+
+.composer .btn-icon {
+    flex: 0 0 auto;
+    width: 44px;
+    height: 44px;
+    padding: 0;
+    border-radius: 50%;
+}
+
+.composer .btn-icon svg {
+    width: 18px;
+    height: 18px;
+}
+
+@media screen and (max-width: 820px) {
+    .sidebar {
+        flex-basis: 260px;
+    }
+
+    .msg {
+        max-width: 78%;
+    }
+}
+
+@media screen and (max-width: 640px) {
+    .chat-shell.show-conversation .sidebar {
+        display: none;
+    }
+
+    .chat-shell:not(.show-conversation) .chat-main {
+        display: none;
+    }
+
+    .sidebar {
+        flex: 1 1 auto;
+        width: 100%;
+    }
+
+    .chat-header .back-btn {
+        display: inline-flex;
+    }
+
+    .msg {
+        max-width: 86%;
+    }
+}

@@ -20,8 +20,7 @@ public class ErrorHandlerController {
     public void handleException(Exception e, Principal principal) {
         log.error("Error handling STOMP message", e);
         if (principal != null) {
-            messagingTemplate.convertAndSendToUser(
-                    principal.getName(), "/queue/errors", "Something went wrong. Please try again.");
+            messagingTemplate.convertAndSendToUser(principal.getName(), "/queue/errors", "Something went wrong. Please try again.");
         }
     }
 }

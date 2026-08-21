@@ -32,7 +32,7 @@ public class SecurityConfig {
                     .requestMatchers("/api/auth/**").permitAll()
                     .requestMatchers("/ws/**").permitAll()
                     .requestMatchers("/uploads/**").permitAll()
-                    .requestMatchers("/", "/index.html", "/css/**", "/js/**", "/images/**").permitAll()
+                    .requestMatchers("/", "/index.html", "/register.html", "/chat.html", "/css/**", "/js/**", "/images/**").permitAll()
                     .anyRequest().authenticated()
                 )
                 .sessionManagement(session ->

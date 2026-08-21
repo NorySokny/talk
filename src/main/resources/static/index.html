@@ -1,139 +1,116 @@
 <!DOCTYPE html>
-<html>
+<html lang="en">
 	<head>
+		<meta charset="UTF-8" />
 		<meta
 			name="viewport"
 			content="width=device-width, initial-scale=1.0, minimum-scale=1.0"
 		/>
-		<title>Spring Boot WebSocket Chat Application</title>
-		<link rel="stylesheet" href="/css/main.css" />
-		<link rel="stylesheet" href="/css/header.css" />
+		<title>Talk App · Sign in</title>
+		<link rel="preconnect" href="https://fonts.googleapis.com" />
+		<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
 		<link
-			href="https://cdn.jsdelivr.net/npm/bootstrap@5.0.2/dist/css/bootstrap.min.css"
+			href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap"
 			rel="stylesheet"
-			integrity="sha384-EVSTQN3/azprG1Anm3QDgpJLIm9Nao0Yz1ztcQTwFspd3yD65VohhpuuCOmLASjC"
-			crossorigin="anonymous"
 		/>
+		<link rel="stylesheet" href="/css/main.css" />
+		<link rel="stylesheet" href="/css/auth.css" />
 	</head>
 	<body>
 		<noscript>
 			<h2>Sorry! Your browser doesn't support Javascript</h2>
 		</noscript>
-		<main class="container-fluid vh-100 border border-danger">
-			<section>
-				<div class="row login-section">
-					<div
-						class="login-form col-md-4 m-auto p-5 bg-info rounded-3"
-					>
-						<div class="top text-center">
-							<h1 class="fw-bold">Talk App</h1>
-							<h4 class="text-muted">
-								Welcome back! Please sign in to your account.
-							</h4>
+
+		<div class="auth-shell">
+			<div class="auth-card">
+				<div class="auth-brand">
+					<div class="auth-brand-top">
+						<img src="/images/logo.jpg" alt="" class="auth-brand-logo" />
+						<span>Talk</span>
+					</div>
+					<div class="auth-brand-body">
+						<h2>Real conversations,<br />in real time.</h2>
+						<p>
+							Sign in to pick up where you left off — private
+							messages, instant delivery, zero clutter.
+						</p>
+						<ul class="auth-feature-list">
+							<li>
+								<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg>
+								End-to-end private messaging
+							</li>
+							<li>
+								<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg>
+								Instant delivery over WebSocket
+							</li>
+							<li>
+								<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg>
+								Secure, token-based sessions
+							</li>
+						</ul>
+					</div>
+					<div class="auth-brand-foot">&copy; <span id="year"></span> Talk App</div>
+				</div>
+
+				<div class="auth-form-panel">
+					<div class="auth-form-header">
+						<h1>Welcome back</h1>
+						<p>Please sign in to your account to continue.</p>
+					</div>
+
+					<div id="alert" class="alert alert-danger hidden" role="alert"></div>
+
+					<form id="loginForm" name="loginForm" novalidate>
+						<div class="form-group">
+							<label class="form-label" for="username">Username</label>
+							<input
+								type="text"
+								name="username"
+								required
+								id="username"
+								autocomplete="username"
+								class="form-control"
+								placeholder="Enter your username"
+							/>
 						</div>
-						<form class="from p-5" id="loginForm" name="loginForm">
-							<div class="form-group">
-								<label class="form-label">Username:</label>
-								<input
-									type="text"
-									name="username"
-									required
-									id="username"
-									class="form-control form-control-lg"
-								/>
-							</div>
-							<div class="form-group">
-								<label class="form-label">Password:</label>
+						<div class="form-group">
+							<label class="form-label" for="passwordInput">Password</label>
+							<div class="input-wrap">
 								<input
 									type="password"
 									name="password"
 									required
 									id="passwordInput"
-									class="form-control form-control-lg"
+									autocomplete="current-password"
+									class="form-control"
+									placeholder="Enter your password"
 								/>
+								<button
+									type="button"
+									class="icon-btn input-action"
+									id="togglePassword"
+									aria-label="Show password"
+								>
+									<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8Z"/><circle cx="12" cy="12" r="3"/></svg>
+								</button>
 							</div>
+						</div>
 
-							<button
-								type="submit"
-								class="btn btn-primary rounded-pill"
-								id="loginButton"
-							>
-								Login
-							</button>
-							<div
-								id="error-message"
-								style="color: red; display: none"
-							></div>
-						</form>
-						<p>
-							<a href="/register"
-								>Don't have an account? Register here</a
-							>
-						</p>
-					</div>
-				</div>
-				<div
-					class="row chat-panel border border-primary bg-primary vh-100"
-				>
-					<div class="col-md-4 sideBar bg-info">
-						<div class="profile d-flex flex-column m-2 py-2">
-							<img src="/images/logo.jpg" alt="" class="border border-2 rounded-pill" style="height: 60px; width: 60px;"/>
-							<h3 class="username"></h3>
-						</div>
-						<div class="wrapper-message">
-							<ul class="list-group">
-								<li class="list-group-item d-flex justify-content-between align-items-center" data-username="admin">
-									Admin
-									<span class="badge bg-primary rounded-pill">5</span>
-								</li>
-								<li class="list-group-item d-flex justify-content-between align-items-center" data-username="sokny">
-									Sokny
-									<span class="badge bg-danger rounded-pill">2</span>
-								</li>
-                                <li class="list-group-item d-flex justify-content-between align-items-center" data-username="superAdmin">
-									superAdmin
-									<span class="badge bg-danger rounded-pill">2</span>
-								</li>
-							</ul>
-						</div>
-					</div>
-					<div
-						id="private-chat-page"
-						class="hidden col-md-8 bg-secondary"
-					>
-						<div class="chat-container">
-							<div class="connecting">Connecting...</div>
-							<ul id="messageArea"></ul>
-							<form id="messageForm" name="messageForm">
-								<div class="form-group">
-									<div class="input-group clearfix">
-										<input
-											type="text"
-											id="message"
-											placeholder="Type a message..."
-											autocomplete="off"
-											class="form-control"
-										/>
-										<button type="submit" class="primary">
-											Send
-										</button>
-									</div>
-								</div>
-							</form>
-						</div>
-					</div>
-				</div>
-			</section>
-		</main>
+						<button type="submit" class="btn btn-primary btn-block" id="loginButton">
+							<span class="btn-label">Sign in</span>
+							<span class="spinner hidden"></span>
+						</button>
+					</form>
 
-		<script src="https://cdnjs.cloudflare.com/ajax/libs/sockjs-client/1.1.4/sockjs.min.js"></script>
-		<script src="https://cdnjs.cloudflare.com/ajax/libs/stomp.js/2.3.3/stomp.min.js"></script>
+					<p class="auth-switch">
+						Don't have an account?
+						<a href="/register.html">Create one</a>
+					</p>
+				</div>
+			</div>
+		</div>
+
 		<script src="/js/auth.js"></script>
-		<script src="/js/main.js"></script>
-		<script
-			src="https://cdn.jsdelivr.net/npm/bootstrap@5.0.2/dist/js/bootstrap.bundle.min.js"
-			integrity="sha384-MrcW6ZMFYlzcLA8Nl+NtUVF0sA7MsXsP1UyJoMp4YLEuNSfAP+JcXn/tWtIaxVXM"
-			crossorigin="anonymous"
-		></script>
+		<script src="/js/login.js"></script>
 	</body>
 </html>

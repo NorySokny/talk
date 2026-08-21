@@ -33,6 +33,26 @@ function isAuthenticated() {
 	return token !== null && token !== undefined;
 }
 
+// The API returns errors either as a JSON object with a `message` field
+// (ErrorResponse) or as a raw text string (validation errors), so read the
+// body once as text and try to parse it as JSON before falling back.
+async function extractErrorMessage(response, fallback) {
+	try {
+		const text = await response.text();
+		if (!text) {
+			return fallback;
+		}
+		try {
+			const parsed = JSON.parse(text);
+			return parsed.message || fallback;
+		} catch (_) {
+			return text;
+		}
+	} catch (error) {
+		return fallback;
+	}
+}
+
 // Exchange the stored refresh token for a new access/refresh token pair.
 // Returns true on success, false (and clears storage) on failure.
 async function refreshAccessToken() {
@@ -67,6 +87,7 @@ async function refreshAccessToken() {
 }
 
 const auth = {
+	// Returns { ok: true } on success, or { ok: false, message } on failure.
 	login: async (username, password) => {
 		try {
 			const response = await fetch("/api/auth/signin", {
@@ -74,23 +95,53 @@ const auth = {
 				headers: {
 					"Content-Type": "application/json",
 				},
-				body: JSON.stringify({ username, password }), // shorthand
+				body: JSON.stringify({ username, password }),
 			});
 
-			const body = await response.json();
-
 			if (!response.ok) {
-				showError("Invalid credentials");
-				return false;
+				const message = await extractErrorMessage(
+					response,
+					"Invalid username or password."
+				);
+				return { ok: false, message };
 			}
 
+			const body = await response.json();
 			setToken(body.data.accessToken);
 			setRefreshToken(body.data.refreshToken);
+			return { ok: true };
 		} catch (error) {
-			showError("Login failed. Please try again.");
-			return false;
+			console.error("Error during login:", error);
+			return { ok: false, message: "Login failed. Please try again." };
 		}
-		return true;
+	},
+	// Returns { ok: true } on success, or { ok: false, message } on failure.
+	register: async (signUpRequest) => {
+		try {
+			const response = await fetch("/api/auth/signup", {
+				method: "POST",
+				headers: {
+					"Content-Type": "application/json",
+				},
+				body: JSON.stringify(signUpRequest),
+			});
+
+			if (!response.ok) {
+				const message = await extractErrorMessage(
+					response,
+					"Could not create your account."
+				);
+				return { ok: false, message };
+			}
+
+			return { ok: true };
+		} catch (error) {
+			console.error("Error during registration:", error);
+			return {
+				ok: false,
+				message: "Registration failed. Please try again.",
+			};
+		}
 	},
 	logout: async () => {
 		const refreshToken = getRefreshToken();

@@ -34,5 +34,7 @@ public class ChatController {
     public void sendToUser(@Payload MessageRequest message, Principal principal) {
         MessageDto saved = messageService.saveMessage(principal.getName(), message);
         messagingTemplate.convertAndSendToUser(saved.getReceiver(), "/queue/messages", saved);
+        // Echo back to the sender's own session so their sent message renders in their chat window too.
+        messagingTemplate.convertAndSendToUser(principal.getName(), "/queue/messages", saved);
     }
 }
