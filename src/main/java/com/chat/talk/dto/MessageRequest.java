@@ -17,10 +17,7 @@ public class MessageRequest {
 
     @NotBlank
     private String content;
-    
-    @NotBlank
-    private String sender;
-    
+
     @NotBlank
     private String receiver;
     

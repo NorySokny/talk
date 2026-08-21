@@ -1,37 +1,30 @@
 "use strict";
 
-var usernamePage = document.querySelector("#username-page");
-var chatPage = document.querySelector("#chat-page");
-var chatPanel = document.querySelector(".chat-panel");
-var privateChatPage = document.querySelector("#private-chat-page");
-var usernameForm = document.querySelector("#usernameForm");
+// Not signed in — bounce back to the login page.
+if (!isAuthenticated()) {
+	window.location.replace("/index.html");
+}
+
+var chatShell = document.querySelector("#chatShell");
+var chatEmpty = document.querySelector("#chatEmpty");
+var chatConversation = document.querySelector("#chatConversation");
+var contactList = document.querySelector("#contactList");
+var contactItems = document.querySelectorAll(".contact-item");
+var contactSearch = document.querySelector("#contactSearch");
 var messageForm = document.querySelector("#messageForm");
 var messageInput = document.querySelector("#message");
 var messageArea = document.querySelector("#messageArea");
-var connectingElement = document.querySelector(".connecting");
-let loginButton = document.querySelector("#loginButton");
-let loginForm = document.querySelector("#loginForm");
-let userList = document.querySelectorAll(".list-group-item");
+var connectingElement = document.querySelector("#connectingStatus");
+var peerNameEl = document.querySelector("#peerName");
+var peerAvatarEl = document.querySelector("#peerAvatar");
+var meNameEl = document.querySelector("#meName");
+var meAvatarEl = document.querySelector("#meAvatar");
+var backBtn = document.querySelector("#backBtn");
+var logoutBtn = document.querySelector("#logoutBtn");
 
 var stompClient = null;
 var username = null;
-
-async function init() {
-	const me = await auth.getProfile();
-	if (me) {
-		document.querySelector(".username").textContent = me.username;
-		username = me.username;
-	} else {
-		chatPanel.classList.add("d-none");
-	}
-}
-
-init();
-
-if (isAuthenticated()) {
-	privateChatPage.classList.remove("hidden");
-	document.querySelector(".login-section").remove();
-}
+var receiver = null;
 
 var colors = [
 	"#2196F3",
@@ -44,215 +37,184 @@ var colors = [
 	"#39bbb0",
 ];
 
-function connect() {
-	var socket = new SockJS("/ws");
-	stompClient = Stomp.over(socket);
-	var headers = {
-		Authorization: `Bearer ${getToken()}`,
-	};
-
-	privateChatPage.classList.remove("hidden");
-	stompClient.connect(headers, onConnectedPrivate, onError);
-}
-
-function onConnected() {
-	stompClient.subscribe("/topic/public", onMessageReceived);
-	stompClient.send(
-		"/app/chat.addUser",
-		{},
-		JSON.stringify({ sender: username, type: "JOIN" })
-	);
-	connectingElement.classList.add("hidden");
-}
-
-function onConnectedPrivate() {
-	stompClient.subscribe(`/user/queue/messages`, onMessageReceived);
-	connectingElement.classList.add("hidden");
-}
-
-function onError(error) {
-	connectingElement.textContent =
-		"Could not connect to WebSocket server. Please refresh this page to try again!";
-	connectingElement.style.color = "red";
-}
-
-function sendMessage(event) {
-	var messageContent = messageInput.value.trim();
-	if (messageContent && stompClient) {
-		var chatMessage = {
-			sender: username,
-			content: messageInput.value,
-			type: "CHAT",
-		};
-		stompClient.send(
-			"/app/chat.sendMessage",
-			{},
-			JSON.stringify(chatMessage)
-		);
-		messageInput.value = "";
-	}
-	event.preventDefault();
-}
-
-function sendMessagePrivate(event) {
-	var messageContent = messageInput.value.trim();
-	if (messageContent && stompClient) {
-		var chatMessage = {
-			sender: username,
-			receiver: receiver,
-			content: messageInput.value,
-			type: "CHAT",
-		};
-
-		stompClient.send(
-			"/app/chat.privateMessage",
-			{},
-			JSON.stringify(chatMessage)
-		);
-		messageInput.value = "";
-	}
-	event.preventDefault();
-}
-
-function onMessageReceived(payload) {
-	console.log("payload:", payload);
-	var message = JSON.parse(payload.body);
-
-	var messageElement = document.createElement("li");
-
-	if (message.type === "JOIN") {
-		messageElement.classList.add("event-message");
-		message.content = message.sender + " joined!";
-	} else if (message.type === "LEAVE") {
-		messageElement.classList.add("event-message");
-		message.content = message.sender + " left!";
-	} else {
-		messageElement.classList.add("chat-message");
-
-		var avatarElement = document.createElement("i");
-		var avatarText = document.createTextNode(message.sender[0]);
-		avatarElement.appendChild(avatarText);
-		avatarElement.style["background-color"] = getAvatarColor(
-			message.sender
-		);
-
-		messageElement.appendChild(avatarElement);
-
-		var usernameElement = document.createElement("span");
-		var usernameText = document.createTextNode(message.sender);
-		usernameElement.appendChild(usernameText);
-		messageElement.appendChild(usernameElement);
-	}
-
-	var textElement = document.createElement("p");
-	var messageText = document.createTextNode(message.content);
-	textElement.appendChild(messageText);
-
-	messageElement.appendChild(textElement);
-
-	messageArea.appendChild(messageElement);
-	messageArea.scrollTop = messageArea.scrollHeight;
-}
-
-function getAvatarColor(messageSender) {
+function getAvatarColor(seed) {
 	var hash = 0;
-	for (var i = 0; i < messageSender.length; i++) {
-		hash = 31 * hash + messageSender.charCodeAt(i);
+	for (var i = 0; i < seed.length; i++) {
+		hash = 31 * hash + seed.charCodeAt(i);
 	}
 	var index = Math.abs(hash % colors.length);
 	return colors[index];
 }
 
-async function login(event) {
-	event.preventDefault();
-	const username = document.querySelector("#username").value.trim();
-	const password = document.querySelector("#passwordInput").value;
+function initials(name) {
+	return name ? name.trim().charAt(0).toUpperCase() : "?";
+}
 
-	// Validate inputs
-	if (!validateInputs(username, password)) {
+function paintAvatar(el, name) {
+	el.textContent = initials(name);
+	el.style.backgroundColor = getAvatarColor(name || "?");
+	el.style.backgroundImage = "none";
+}
+
+async function init() {
+	const me = await auth.getProfile();
+	if (!me) {
+		window.location.replace("/index.html");
 		return;
 	}
-
-	// Send login request
-    let isSuccess = await authenticateUser(username, password);
-	if (!isSuccess) {
-        console.log("Login failed");
-		return;
-	}
-
-    console.log("Login succerss");
-    init();
-	let loginSection = document.querySelector(".login-section");
-	privateChatPage.classList.remove("hidden");
-	chatPanel.classList.remove("d-none");
-	loginSection.remove();
-
+	username = me.username;
+	meNameEl.textContent = me.username;
+	paintAvatar(meAvatarEl, me.username);
 	connect();
 }
 
-function validateInputs(username, password) {
-	if (!username) {
-		showError("Please enter a username");
-		document.querySelector("#username").focus();
-		return false;
+contactItems.forEach((item) => {
+	paintAvatar(item.querySelector(".avatar"), item.getAttribute("data-username"));
+});
+
+init();
+
+function connect() {
+	var socket = new SockJS("/ws");
+	stompClient = Stomp.over(socket);
+	stompClient.debug = null;
+	var headers = {
+		Authorization: `Bearer ${getToken()}`,
+	};
+	stompClient.connect(headers, onConnected, onError);
+}
+
+function onConnected() {
+	stompClient.subscribe(`/user/queue/messages`, onMessageReceived);
+}
+
+function onError() {
+	connectingElement.textContent =
+		"Could not connect. Please refresh this page to try again.";
+	connectingElement.classList.add("error");
+}
+
+function openConversation(item) {
+	contactItems.forEach((i) => i.classList.remove("active"));
+	item.classList.add("active");
+
+	receiver = item.getAttribute("data-username");
+	peerNameEl.textContent = item.querySelector(".contact-name").textContent;
+	paintAvatar(peerAvatarEl, receiver);
+
+	const badge = item.querySelector(".contact-badge");
+	if (badge) {
+		badge.remove();
 	}
 
-	if (!password) {
-		showError("Please enter a password");
-		document.querySelector("#password").focus();
-		return false;
-	}
-
-	if (password.length < 3) {
-		showError("Password must be at least 6 characters");
-		return false;
-	}
-
-	return true;
+	messageArea.innerHTML = "";
+	chatEmpty.classList.add("hidden");
+	chatConversation.classList.remove("hidden");
+	chatShell.classList.add("show-conversation");
+	messageInput.focus();
 }
 
-function showError(message) {
-	// Instead of alert, show error in UI (better UX)
-	const errorDiv =
-		document.querySelector("#error-message") || createErrorElement();
-	errorDiv.textContent = message;
-	errorDiv.style.display = "block";
-}
+contactItems.forEach((item) => {
+	item.addEventListener("click", () => openConversation(item));
+});
 
-function createErrorElement() {
-	const errorDiv = document.createElement("div");
-	errorDiv.id = "error-message";
-	errorDiv.style.color = "red";
-	errorDiv.style.marginTop = "10px";
-	document.querySelector("form").appendChild(errorDiv);
-	return errorDiv;
-}
+backBtn.addEventListener("click", () => {
+	chatShell.classList.remove("show-conversation");
+});
 
-async function authenticateUser(username, password) {
-	return await auth.login(username, password);
-}
-
-function selectUser(e) {
-	console.log("user selected");
-	console.log(e.target.classList.add("active"));
-}
-
-messageForm.addEventListener("submit", sendMessage, true);
-privateChatPage.addEventListener("submit", sendMessagePrivate, true);
-// usernameForm.addEventListener("submit", connect, true);
-loginForm.addEventListener("submit", login, true);
-
-let receiver = null;
-userList.forEach((user) => {
-	user.addEventListener("click", () => {
-		// Remove 'active' class from all items
-		userList.forEach((i) => i.classList.remove("active"));
-
-		// Add 'active' class to clicked item
-		user.classList.add("active");
-		user.classList.add("active");
-		receiver = user.getAttribute("data-username");
-		console.log("Clicked username:", receiver);
-		connect();
+contactSearch.addEventListener("input", () => {
+	const query = contactSearch.value.trim().toLowerCase();
+	contactItems.forEach((item) => {
+		const name = item.querySelector(".contact-name").textContent.toLowerCase();
+		item.classList.toggle("hidden", query.length > 0 && !name.includes(query));
 	});
 });
+
+function sendMessagePrivate(event) {
+	event.preventDefault();
+	var content = messageInput.value.trim();
+	if (!content || !stompClient || !receiver) {
+		return;
+	}
+
+	// sender is derived server-side from the authenticated STOMP principal,
+	// not trusted from the client payload.
+	var chatMessage = {
+		receiver: receiver,
+		content: content,
+		type: "CHAT",
+	};
+
+	stompClient.send("/app/chat.privateMessage", {}, JSON.stringify(chatMessage));
+	messageInput.value = "";
+}
+
+function formatTime(timestamp) {
+	if (!timestamp) {
+		return "";
+	}
+	const date = new Date(timestamp);
+	return date.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
+}
+
+function onMessageReceived(payload) {
+	var message = JSON.parse(payload.body);
+	var otherParty = message.sender === username ? message.receiver : message.sender;
+
+	if (otherParty !== receiver) {
+		bumpUnread(otherParty);
+		return;
+	}
+
+	appendMessage(message);
+}
+
+function appendMessage(message) {
+	var messageElement = document.createElement("li");
+	var isOutgoing = message.sender === username;
+	messageElement.classList.add("msg", isOutgoing ? "msg--out" : "msg--in");
+
+	var bubble = document.createElement("div");
+	bubble.classList.add("msg-bubble");
+	bubble.textContent = message.content;
+	messageElement.appendChild(bubble);
+
+	var time = document.createElement("span");
+	time.classList.add("msg-time");
+	time.textContent = formatTime(message.timestamp);
+	messageElement.appendChild(time);
+
+	messageArea.appendChild(messageElement);
+	messageArea.scrollTop = messageArea.scrollHeight;
+}
+
+function bumpUnread(fromUsername) {
+	var item = document.querySelector(
+		`.contact-item[data-username="${CSS.escape(fromUsername)}"]`
+	);
+	if (!item) {
+		return;
+	}
+	var badge = item.querySelector(".contact-badge");
+	if (!badge) {
+		badge = document.createElement("span");
+		badge.classList.add("contact-badge");
+		badge.textContent = "0";
+		item.appendChild(badge);
+	}
+	badge.textContent = String(Number(badge.textContent || "0") + 1);
+}
+
+logoutBtn.addEventListener("click", async () => {
+	if (stompClient) {
+		try {
+			stompClient.disconnect();
+		} catch (error) {
+			console.error("Error disconnecting websocket:", error);
+		}
+	}
+	await auth.logout();
+	window.location.replace("/index.html");
+});
+
+messageForm.addEventListener("submit", sendMessagePrivate, true);

@@ -20,8 +20,6 @@ public class JwtAuthenticationEntryPoint implements AuthenticationEntryPoint {
             AuthenticationException authException
     ) throws IOException, ServletException 
     {
-        // System.out.println("Unauthorized error: " + authException.getMessage());
-        // response.sendError(HttpServletResponse.SC_UNAUTHORIZED, "Unauthorized");
         response.setContentType("application/json");
         response.setStatus(HttpServletResponse.SC_UNAUTHORIZED);
         response.getWriter().write("{\"error\": \"Unauthorized access - please login.\"}");

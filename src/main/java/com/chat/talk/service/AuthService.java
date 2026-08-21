@@ -1,13 +1,10 @@
 package com.chat.talk.service;
 
 import java.util.List;
-import java.util.Optional;
 import java.util.stream.Collectors;
 
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.security.authentication.AuthenticationManager;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
-import org.springframework.security.authorization.AuthorizationDeniedException;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.stereotype.Service;
@@ -15,45 +12,46 @@ import org.springframework.stereotype.Service;
 import com.chat.talk.dto.JwtAuthenticationResponse;
 import com.chat.talk.dto.LoginRequest;
 import com.chat.talk.dto.SignUpRequest;
+import com.chat.talk.dto.TokenRefreshResponse;
 import com.chat.talk.exception.ResourceAlreadyExistsException;
+import com.chat.talk.model.RefreshToken;
 import com.chat.talk.model.User;
 import com.chat.talk.utils.JwtUtil;
 
 import lombok.AllArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 
+@Slf4j
 @Service
 @AllArgsConstructor
 public class AuthService {
-    
-    @Autowired
+
     private final AuthenticationManager authenticationManager;
     private final JwtUtil tokenProvider;
-    
     private final UserService userService;
-
+    private final RefreshTokenService refreshTokenService;
 
     public JwtAuthenticationResponse signIn(LoginRequest loginRequest) {
         String username = loginRequest.getUsername();
-        Optional<User> userOptional = userService.findByUsername(username);
-        if (userOptional.isEmpty()) {
-            throw new AuthorizationDeniedException("Invalid username or password");
-        }
-
-        User user = userOptional.get();
-
-        System.out.println("Attempting login for user: " + username);
+        log.debug("Attempting login for user: {}", username);
 
         Authentication authentication = authenticate(username, loginRequest.getPassword());
-        
         SecurityContextHolder.getContext().setAuthentication(authentication);
-        
-        String jwt = tokenProvider.generateToken(username);
-        
+
         CustomUserPrincipal userPrincipal = (CustomUserPrincipal) authentication.getPrincipal();
-        List<String> roles = userPrincipal.getAuthorities().stream().map(item -> item.getAuthority()).collect(Collectors.toList());
-        
+        User user = userService.findByUsername(username)
+                .orElseThrow(() -> new IllegalStateException("Authenticated user not found: " + username));
+
+        String accessToken = tokenProvider.generateAccessToken(username);
+        RefreshToken refreshToken = refreshTokenService.createRefreshToken(user);
+
+        List<String> roles = userPrincipal.getAuthorities().stream()
+                .map(authority -> authority.getAuthority())
+                .collect(Collectors.toList());
+
         return new JwtAuthenticationResponse(
-            jwt,
+            accessToken,
+            refreshToken.getToken(),
             user.getFirstName(),
             user.getLastName(),
             user.getId(),
@@ -73,12 +71,24 @@ public class AuthService {
         if (userService.existsByUsername(signUpRequest.getUsername())) {
             throw new ResourceAlreadyExistsException("User already exists with this username!");
         }
-        
+
         if (userService.existsByEmail(signUpRequest.getEmail())) {
             throw new ResourceAlreadyExistsException("User already exists with this email!");
         }
-        
+
         userService.createUser(signUpRequest);
         return true;
+    }
+
+    public TokenRefreshResponse refreshToken(String requestRefreshToken) {
+        RefreshToken existing = refreshTokenService.verify(requestRefreshToken);
+        User user = existing.getUser();
+        RefreshToken rotated = refreshTokenService.rotate(existing);
+        String accessToken = tokenProvider.generateAccessToken(user.getUsername());
+        return new TokenRefreshResponse(accessToken, rotated.getToken());
+    }
+
+    public void logout(String refreshToken) {
+        refreshTokenService.revokeByToken(refreshToken);
     }
 }

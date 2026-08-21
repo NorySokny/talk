@@ -6,6 +6,9 @@ import org.springframework.stereotype.Component;
 
 import com.chat.talk.model.PermissionService;
 
+import lombok.extern.slf4j.Slf4j;
+
+@Slf4j
 @Component
 @Order(1)
 public class PermissionGeneratorRunner implements CommandLineRunner {
@@ -21,7 +24,7 @@ public class PermissionGeneratorRunner implements CommandLineRunner {
         String[] models = {"USER", "ROLE", "PERMISSION", "CHAT", "MESSAGE"};
         for (String model : models) {
             permissionService.generatePermissionsForModel(model);
-            System.out.println("Permissions generated for model: " + model);
+            log.debug("Permissions generated for model: {}", model);
         }
     }
 }
